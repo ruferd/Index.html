@@ -1,275 +1,145 @@
+
+<!-- NAVIGASI 6 STUDIO (3 KOLOM x 2 BARIS) -->
+<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px;">
+  <button type="button" id="tabImageBtn"  class="btn btn-primary" onclick="switchStudio('image')">🖼️ Image Studio</button>
+  <button type="button" id="tabVideoBtn"  class="btn" onclick="switchStudio('video')">🎬 Video Studio</button>
+  <button type="button" id="tabVectorBtn" class="btn" onclick="switchStudio('vector')">✒️ Vector Studio</button>
+  <button type="button" id="tab3dBtn"     class="btn" onclick="switchStudio('3d')">🧊 3D Studio</button>
+  <button type="button" id="tabSoundBtn"  class="btn" onclick="switchStudio('sound')">🔊 Sound Studio</button>
+  <button type="button" id="tabMusicBtn"  class="btn" onclick="switchStudio('music')">🎵 Music &amp; Song</button>
+</div>
+
+<!-- KOTAK LIRIK KHUSUS MUSIC & SONG (Otomatis muncul hanya di tab Music & Song) -->
+<div id="lyricsInputGroup" class="form-group hidden">
+  <label for="lyricsInput">Song Lyrics (Opsional — kosongkan untuk Instrumental)</label>
+  <textarea id="lyricsInput" rows="4" placeholder="[Verse 1]&#10;Tulis lirik lagu di sini atau gunakan Voice-to-Prompt...&#10;&#10;[Chorus]&#10;Reff lagu Anda..."></textarea>
+</div>
+
+<!-- KOTAK REFERENSI GAMBAR (Tampil di 5 studio, otomatis hilang di Music & Song) -->
+<div id="refMediaGroup" class="form-group">
+  <label id="refMediaLabel">Reference Image / Media <span id="refCount">0 / 10 selected</span></label>
+  <input type="file" id="refFileInput" multiple accept="image/*,video/*" onchange="handleRefFiles(event)" />
+</div>
+
+
+
+const STUDIO_CONFIG = {
+  image: {
+    title: 'Active Output Review — Image Studio',
+    btnText: 'Generate / Upscale Image with fal.ai',
+    showRef: true,
+    refLabel: 'Reference Image (Opsional — untuk Edit / Upscale)',
+    modes: [
+      { label: 'Text-to-Image (Flux Dev)', value: 'fal-ai/flux/dev' },
+      { label: 'Image Upscaler (Clarity)', value: 'fal-ai/clarity-upscaler' }
+    ],
+    resolutions: ['2K', '4K', '6K', '8K'],
+    formats: ['PNG', 'JPG', 'WEBP']
+  },
+  video: {
+    title: 'Active Output Review — Video Studio',
+    btnText: 'Generate / Upscale Video with fal.ai',
+    showRef: true,
+    refLabel: 'Reference Image (Untuk Image-to-Video)',
+    modes: [
+      { label: 'Text-to-Video (MiniMax)', value: 'fal-ai/minimax/video-01' },
+      { label: 'Image-to-Video (Kling)', value: 'fal-ai/kling-video/v1.6/standard/image-to-video' }
+    ],
+    resolutions: ['720p', '1080p', '4K'],
+    formats: ['MP4', 'WEBM']
+  },
+  vector: {
+    title: 'Active Output Review — Vector Studio',
+    btnText: 'Generate Vector SVG with fal.ai',
+    showRef: true,
+    refLabel: 'Reference Image (Untuk Image-to-Vector / Vectorize)',
+    modes: [
+      { label: 'Text-to-Vector (Recraft V4)', value: 'fal-ai/recraft/v4/text-to-vector' },
+      { label: 'Image-to-Vector (Vectorize)', value: 'fal-ai/recraft/vectorize' }
+    ],
+    resolutions: ['Standard SVG', 'Clean Low-Nodes', 'Detailed Vector'],
+    formats: ['SVG', 'PNG']
+  },
+  '3d': {
+    title: 'Active Output Review — 3D Studio',
+    btnText: 'Generate 3D Model with fal.ai',
+    showRef: true,
+    refLabel: 'Reference Image (Untuk Image-to-3D Modeling)',
+    modes: [
+      { label: 'Text-to-3D (Meshy v6)', value: 'fal-ai/meshy/v6/text-to-3d' },
+      { label: 'Image-to-3D (Hunyuan 3D)', value: 'fal-ai/hunyuan-3d/v3.1/pro/image-to-3d' }
+    ],
+    resolutions: ['Standard Mesh (30k)', 'High Detail (100k)', 'Low-Poly (5k)'],
+    formats: ['GLB', 'OBJ']
+  },
+  sound: {
+    title: 'Active Output Review — Sound Effects Studio',
+    btnText: 'Generate Sound Effect (SFX) with fal.ai',
+    showRef: true,
+    refLabel: 'Reference Image / Scene (Opsional — Buat SFX sesuai gambar)',
+    modes: [
+      { label: 'Text-to-Sound Effects (Sonilo)', value: 'sonilo/v1.1/text-to-sound-effects' },
+      { label: 'Image/Video-to-Audio (MMAudio)', value: 'fal-ai/mmaudio-v2' }
+    ],
+    resolutions: ['5 Seconds', '10 Seconds', '15 Seconds'],
+    formats: ['WAV', 'MP3']
+  },
+  music: {
+    title: 'Active Output Review — Music & Song Studio',
+    btnText: 'Generate Song / Music with fal.ai',
+    showRef: false, // <-- Referensi gambar disembunyikan khusus Music & Song
+    refLabel: '',
+    modes: [
+      { label: 'Song with Vocals & Lyrics (MiniMax)', value: 'fal-ai/minimax-music/v2.6' },
+      { label: 'Instrumental Music (Lyria 2)', value: 'fal-ai/lyria2' }
+    ],
+    resolutions: ['Studio Stereo 44.1kHz', 'Hi-Res 48kHz'],
+    formats: ['MP3', 'WAV']
+  }
+};
+
 function switchStudio(type) {
-      currentStudio = type;
-      const imgBtn = document.getElementById('tabImageBtn'), vidBtn = document.getElementById('tabVideoBtn');
-      imgBtn.className = type === 'image' ? 'btn btn-primary' : 'btn';
-      vidBtn.className = type === 'video' ? 'btn btn-rose' : 'btn';
-      const cfg = STUDIO_CONFIG[type];
-      document.getElementById('operationMode').innerHTML = cfg.modes.map(m => '<option value="' + m.value + '">' + m.label + '</option>').join('');
-      document.getElementById('upscaleResolution').innerHTML = cfg.resolutions.map(r => '<option value="' + r + '">' + r + '</option>').join('');
-      document.getElementById('exportFormat').innerHTML = cfg.formats.map(f => '<option value="' + f + '">' + f + '</option>').join('');
-      updateFormUI();
+  currentStudio = type;
+  const cfg = STUDIO_CONFIG[type];
+
+  // 1. Sorot tombol tab aktif dari 6 menu
+  const tabMap = {
+    image: 'tabImageBtn', video: 'tabVideoBtn', vector: 'tabVectorBtn',
+    '3d': 'tab3dBtn', sound: 'tabSoundBtn', music: 'tabMusicBtn'
+  };
+  Object.keys(tabMap).forEach(key => {
+    const btn = document.getElementById(tabMap[key]);
+    if (btn) btn.className = (key === type) ? 'btn btn-primary' : 'btn';
+  });
+
+  // 2. Tampilkan / Sembunyikan Reference Media (Hidden hanya untuk Music & Song)
+  const refGroup = document.getElementById('refMediaGroup');
+  if (refGroup) {
+    refGroup.classList.toggle('hidden', !cfg.showRef);
+    if (cfg.showRef) {
+      document.getElementById('refMediaLabel').childNodes[0].nodeValue = cfg.refLabel + ' ';
     }
+  }
 
-    function updateFormUI() {
-      const mode = document.getElementById('operationMode').value;
-      document.getElementById('upscaleBox').style.opacity = mode.includes('upscaler') ? '1' : '0.5';
-    }
+  // 3. Tampilkan kotak Lirik Lagu hanya saat Music & Song aktif
+  const lyricsGroup = document.getElementById('lyricsInputGroup');
+  if (lyricsGroup) {
+    lyricsGroup.classList.toggle('hidden', type !== 'music');
+  }
 
-    function appendPrompt(text) {
-      const box = document.getElementById('promptInput');
-      box.value = box.value ? box.value.trim() + ' ' + text : text;
-      box.focus();
-    }
+  // 4. Perbarui dropdown & judul review
+  document.getElementById('activeReviewTitle').textContent = cfg.title;
+  document.getElementById('generateBtn').textContent = cfg.btnText;
+  document.getElementById('operationMode').innerHTML = cfg.modes
+    .map(m => `<option value="${m.value}">${m.label}</option>`).join('');
+  document.getElementById('upscaleResolution').innerHTML = cfg.resolutions
+    .map(r => `<option value="${r}">${r}</option>`).join('');
+  document.getElementById('exportFormat').innerHTML = cfg.formats
+    .map(f => `<option value="${f}">${f}</option>`).join('');
 
-        function toggleVoiceDictation() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { alert('Speech Recognition is not supported in this browser.'); return; }
-      if (isRecording && recognition) { recognition.stop(); return; }
-      recognition = new SR();
-      recognition.lang = 'en-US';
-      recognition.onstart = () => { isRecording = true; document.getElementById('voiceBtnText').textContent = 'Listening...'; };
-      recognition.onresult = (e) => {
-        const res = e.results.item(e.resultIndex);
-        const text = res ? res.item(0).transcript : '';
-        if (text) appendPrompt(text);
-      };
-      recognition.onerror = (e) => { alert('Voice error: ' + e.error); };
-      recognition.onend = () => { isRecording = false; document.getElementById('voiceBtnText').textContent = 'Voice-to-Prompt'; };
-      recognition.start();
-    }
-
-
-    function handleReferenceFiles(event) {
-      const files = Array.from(event.target.files);
-      if (!files.length) return;
-      referenceFiles = [...referenceFiles, ...files].slice(0, 10);
-      renderReferencePreviews();
-    }
-
-    function removeReferenceFile(index) { referenceFiles.splice(index, 1); renderReferencePreviews(); }
-
-    function renderReferencePreviews() {
-      const wrapper = document.getElementById('referencePreviewWrapper');
-      const container = document.getElementById('referenceFlexContainer');
-      document.getElementById('refCountBadge').textContent = referenceFiles.length + ' / 10 selected';
-      if (referenceFiles.length === 0) { wrapper.classList.add('hidden'); container.innerHTML = ''; return; }
-      wrapper.classList.remove('hidden');
-      container.innerHTML = '';
-      referenceFiles.forEach((file, idx) => {
-        const url = URL.createObjectURL(file);
-        const isVid = file.type.startsWith('video/') || /\.(mp4|mov|webm|mkv|avi)$/i.test(file.name);
-        const card = document.createElement('div');
-        card.className = 'ref-item';
-        if (isVid) card.innerHTML = '<video src="' + url + '" muted></video>';
-        else if (file.name.toLowerCase().endsWith('.pdf')) card.innerHTML = '<div style="padding:8px;font-size:10px;text-align:center;">PDF<br>' + file.name + '</div>';
-        else card.innerHTML = '<img src="' + url + '" alt="Ref" />';
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button'; delBtn.className = 'ref-del'; delBtn.textContent = 'X';
-        delBtn.onclick = () => removeReferenceFile(idx);
-        card.appendChild(delBtn); container.appendChild(card);
-      });
-    }
-          function fileToDataURL(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    async function runGeneration(overrideParams = null) {
-      if (!isProActive()) { openModal('kofiModal'); alert('Please activate your $5/month Ko-fi Membership email first.'); return; }
-      const falKey = sessionStorage.getItem('fal_api_key');
-      if (!falKey) { openModal('falGuideModal'); alert('Please enter and save your fal.ai API key first.'); return; }
-
-      const studio = overrideParams ? overrideParams.studio : currentStudio;
-      const modelEndpoint = overrideParams ? overrideParams.model : document.getElementById('operationMode').value;
-      const style = overrideParams ? overrideParams.style : document.getElementById('visualStyle').value;
-      const resolution = overrideParams ? overrideParams.resolution : document.getElementById('upscaleResolution').value;
-      const format = overrideParams ? overrideParams.format : document.getElementById('exportFormat').value;
-      const rawPrompt = overrideParams ? overrideParams.prompt : document.getElementById('promptInput').value.trim();
-
-      if (!rawPrompt && referenceFiles.length === 0) { alert('Please enter a prompt or upload reference media.'); return; }
-
-      const statusEl = document.getElementById('statusIndicator'), genBtn = document.getElementById('generateBtn');
-      statusEl.textContent = 'Processing on fal.ai...';
-      genBtn.disabled = true;
-
-      try {
-        const refDataUrls = [];
-        for (const f of referenceFiles) {
-          if (!f.name.toLowerCase().endsWith('.pdf')) refDataUrls.push(await fileToDataURL(f));
-        }
-        const inputPayload = { prompt: (rawPrompt + ' [Style: ' + style + ', Quality: ' + resolution + ']').trim() };
-        if (refDataUrls.length > 0) { inputPayload.image_url = refDataUrls; inputPayload.image_urls = refDataUrls; }
-        if (modelEndpoint.includes('upscaler')) inputPayload.scale = resolution === '8K' ? 4 : resolution === '6K' ? 3 : 2;
-
-        const response = await fetch('/api', {
-          method: 'POST',
-          headers: { 'Authorization': 'Key ' + falKey, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ modelEndpoint, input: inputPayload })
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || data.detail || 'API Error (' + response.status + ')');
-
-        const outputUrl = studio === 'image'
-          ? ((data.images && data.images && data.images.url) || (data.image && data.image.url) || '')
-          : ((data.video && data.video.url) || (data.videos && data.videos && data.videos.url) || '');
-
-        if (!outputUrl) throw new Error('No output media URL returned from fal.ai.');
-
-        const resultItem = { id: Date.now(), studio, model: modelEndpoint, style, resolution, format, prompt: rawPrompt, url: outputUrl, timestamp: new Date().toLocaleTimeString() };
-        setActivePreview(resultItem);
-        if (studio === 'image') { imageHistory.unshift(resultItem); renderImageHistory(); }
-        else { videoHistory.unshift(resultItem); renderVideoHistory(); }
-        statusEl.textContent = 'Completed';
-      } catch (error) {
-        statusEl.textContent = 'Failed';
-        alert(error.message);
-      } finally {
-        genBtn.disabled = false;
-      }
-    }
-
-    function setActivePreview(item) {
-      activeMedia = item;
-      const container = document.getElementById('activePreviewContainer');
-      document.getElementById('activeFormatLabel').textContent = item.format;
-      document.getElementById('activeMetaInfo').textContent = item.style + ' • ' + item.resolution + ' • ' + item.timestamp;
-      if (item.studio === 'image') {
-        container.innerHTML = '<img src="' + item.url + '" style="max-height:440px;max-width:100%;border-radius:8px;" />';
-      } else {
-        container.innerHTML = '<video controls autoplay loop style="max-height:440px;width:100%;border-radius:8px;background:#000;"><source src="' + item.url + '" /></video>';
-      }
-      document.getElementById('activeActionBar').classList.remove('hidden');
-    }
-
-    function downloadActiveMedia() { if (activeMedia) triggerMediaDownload(activeMedia); }
-    function regenerateActiveMedia() { if (activeMedia) runGeneration(activeMedia); }
-
-    async function triggerMediaDownload(item) {
-      const filename = 'xtreme-ai-' + item.id + '.' + item.format.toLowerCase();
-      if (item.studio === 'image' && item.format === 'PDF' && window.jspdf) {
-        const { jsPDF } = window.jspdf;
-        const img = new Image(); img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          const pdf = new jsPDF({ orientation: img.width > img.height ? 'l' : 'p', unit: 'px', format: [img.width, img.height] });
-          pdf.addImage(img, 'PNG', 0, 0, img.width, img.height); pdf.save(filename);
-        };
-        img.src = item.url; return;
-      }
-      try {
-        const res = await fetch(item.url); const blob = await res.blob();
-        const blobUrl = URL.createObjectURL(blob); const a = document.createElement('a');
-        a.href = blobUrl; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
-        URL.revokeObjectURL(blobUrl);
-      } catch (err) { window.open(item.url, '_blank'); }
-    }
-
-    function toggleHistory(panelId, btn) {
-      const isHidden = document.getElementById(panelId).classList.toggle('hidden');
-      btn.textContent = isHidden ? 'Show History' : 'Hide History';
-    }
-
-    function renderImageHistory() {
-      const grid = document.getElementById('imageHistoryGrid'), empty = document.getElementById('emptyImageHistory');
-      if (imageHistory.length === 0) { empty.classList.remove('hidden'); grid.innerHTML = ''; return; }
-      empty.classList.add('hidden');
-      grid.innerHTML = imageHistory.map((item, i) =>
-        '<div class="subcard">' +
-          '<img src="' + item.url + '" onclick="setActivePreview(imageHistory[' + i + '])" style="width:100%;height:150px;object-fit:cover;border-radius:8px;cursor:pointer;" />' +
-          '<p style="font-size:11px;color:#d1d5db;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + (item.prompt || 'Upscaled Image') + '</p>' +
-          '<div class="row">' +
-            '<button type="button" onclick="triggerMediaDownload(imageHistory[' + i + '])" class="btn btn-emerald" style="flex:1;padding:6px;">Download</button>' +
-            '<button type="button" onclick="runGeneration(imageHistory[' + i + '])" class="btn btn-primary" style="flex:1;padding:6px;">Regen</button>' +
-            '<button type="button" onclick="deleteImageHistory(' + i + ')" class="btn btn-rose" style="padding:6px 10px;">Del</button>' +
-          '</div>' +
-        '</div>'
-      ).join('');
-    }
-    function deleteImageHistory(i) { imageHistory.splice(i, 1); renderImageHistory(); }
-
-    function renderVideoHistory() {
-      const grid = document.getElementById('videoHistoryGrid'), empty = document.getElementById('emptyVideoHistory');
-      if (videoHistory.length === 0) { empty.classList.remove('hidden'); grid.innerHTML = ''; return; }
-      empty.classList.add('hidden');
-      grid.innerHTML = videoHistory.map((item, i) =>
-        '<div class="subcard">' +
-          '<video controls style="width:100%;max-height:220px;border-radius:8px;background:#000;"><source src="' + item.url + '" /></video>' +
-          '<div class="row" style="font-size:11px;color:#9ca3af;"><span>' + (item.prompt || 'Upscaled Video') + '</span><span>' + item.resolution + ' • ' + item.format + '</span></div>' +
-          '<div class="row">' +
-            '<button type="button" onclick="triggerMediaDownload(videoHistory[' + i + '])" class="btn btn-emerald" style="flex:1;">Download</button>' +
-            '<button type="button" onclick="runGeneration(videoHistory[' + i + '])" class="btn btn-primary" style="flex:1;">Regenerate</button>' +
-            '<button type="button" onclick="deleteVideoHistory(' + i + ')" class="btn btn-rose">Delete</button>' +
-          '</div>' +
-        '</div>'
-      ).join('');
-    }
-    function deleteVideoHistory(i) { videoHistory.splice(i, 1); renderVideoHistory(); }
-      
-      (function() {
-      function buildDarkDropdowns() {
-        document.querySelectorAll("select").forEach(function(sel) {
-          if (sel.dataset.customized === "1") return;
-          sel.dataset.customized = "1";
-
-          var wrap = document.createElement("div");
-          wrap.className = "custom-select-wrap";
-          sel.parentNode.insertBefore(wrap, sel);
-          sel.style.display = "none";
-          wrap.appendChild(sel);
-
-          var trigger = document.createElement("button");
-          trigger.type = "button";
-          trigger.className = "custom-select-trigger";
-          wrap.appendChild(trigger);
-
-          var menu = document.createElement("div");
-          menu.className = "custom-select-menu";
-          wrap.appendChild(menu);
-
-          function syncOptions() {
-            menu.innerHTML = "";
-            var opts = Array.from(sel.options);
-            var curIdx = sel.selectedIndex >= 0 ? sel.selectedIndex : 0;
-            trigger.textContent = opts.at(curIdx) ? opts.at(curIdx).textContent : "Select option";
-
-            opts.forEach(function(opt, idx) {
-              var item = document.createElement("div");
-              item.className = "custom-select-option" + (idx === curIdx ? " selected" : "");
-              item.textContent = opt.textContent;
-              item.onclick = function(e) {
-                e.stopPropagation();
-                sel.selectedIndex = idx;
-                sel.dispatchEvent(new Event("change", { bubbles: true }));
-                wrap.classList.remove("open");
-                syncOptions();
-              };
-              menu.appendChild(item);
-            });
-          }
-
-          trigger.onclick = function(e) {
-            e.stopPropagation();
-            document.querySelectorAll(".custom-select-wrap.open").forEach(function(w) {
-              if (w !== wrap) w.classList.remove("open");
-            });
-            wrap.classList.toggle("open");
-          };
-
-          new MutationObserver(syncOptions).observe(sel, { childList: true, subtree: true, attributes: true });
-          syncOptions();
-        });
-      }
-
-      document.addEventListener("click", function() {
-        document.querySelectorAll(".custom-select-wrap.open").forEach(function(w) {
-          w.classList.remove("open");
-        });
-      });
-
-      buildDarkDropdowns();
-      setTimeout(buildDarkDropdowns, 400);
-    })();
-  </script>
+  // 5. Tampilkan hanya 1 panel History milik tab yang sedang aktif
+  ['image', 'video', 'vector', '3d', 'sound', 'music'].forEach(st => {
+    const histEl = document.getElementById('historySection_' + st);
+    if (histEl) histEl.classList.toggle('hidden', st !== type);
+  });
+}
