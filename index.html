@@ -1,4 +1,84 @@
-async function runGeneration(overrideParams = null) {
+function switchStudio(type) {
+      currentStudio = type;
+      const imgBtn = document.getElementById('tabImageBtn'), vidBtn = document.getElementById('tabVideoBtn');
+      imgBtn.className = type === 'image' ? 'btn btn-primary' : 'btn';
+      vidBtn.className = type === 'video' ? 'btn btn-rose' : 'btn';
+      const cfg = STUDIO_CONFIG[type];
+      document.getElementById('operationMode').innerHTML = cfg.modes.map(m => '<option value="' + m.value + '">' + m.label + '</option>').join('');
+      document.getElementById('upscaleResolution').innerHTML = cfg.resolutions.map(r => '<option value="' + r + '">' + r + '</option>').join('');
+      document.getElementById('exportFormat').innerHTML = cfg.formats.map(f => '<option value="' + f + '">' + f + '</option>').join('');
+      updateFormUI();
+    }
+
+    function updateFormUI() {
+      const mode = document.getElementById('operationMode').value;
+      document.getElementById('upscaleBox').style.opacity = mode.includes('upscaler') ? '1' : '0.5';
+    }
+
+    function appendPrompt(text) {
+      const box = document.getElementById('promptInput');
+      box.value = box.value ? box.value.trim() + ' ' + text : text;
+      box.focus();
+    }
+
+        function toggleVoiceDictation() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { alert('Speech Recognition is not supported in this browser.'); return; }
+      if (isRecording && recognition) { recognition.stop(); return; }
+      recognition = new SR();
+      recognition.lang = 'en-US';
+      recognition.onstart = () => { isRecording = true; document.getElementById('voiceBtnText').textContent = 'Listening...'; };
+      recognition.onresult = (e) => {
+        const res = e.results.item(e.resultIndex);
+        const text = res ? res.item(0).transcript : '';
+        if (text) appendPrompt(text);
+      };
+      recognition.onerror = (e) => { alert('Voice error: ' + e.error); };
+      recognition.onend = () => { isRecording = false; document.getElementById('voiceBtnText').textContent = 'Voice-to-Prompt'; };
+      recognition.start();
+    }
+
+
+    function handleReferenceFiles(event) {
+      const files = Array.from(event.target.files);
+      if (!files.length) return;
+      referenceFiles = [...referenceFiles, ...files].slice(0, 10);
+      renderReferencePreviews();
+    }
+
+    function removeReferenceFile(index) { referenceFiles.splice(index, 1); renderReferencePreviews(); }
+
+    function renderReferencePreviews() {
+      const wrapper = document.getElementById('referencePreviewWrapper');
+      const container = document.getElementById('referenceFlexContainer');
+      document.getElementById('refCountBadge').textContent = referenceFiles.length + ' / 10 selected';
+      if (referenceFiles.length === 0) { wrapper.classList.add('hidden'); container.innerHTML = ''; return; }
+      wrapper.classList.remove('hidden');
+      container.innerHTML = '';
+      referenceFiles.forEach((file, idx) => {
+        const url = URL.createObjectURL(file);
+        const isVid = file.type.startsWith('video/') || /\.(mp4|mov|webm|mkv|avi)$/i.test(file.name);
+        const card = document.createElement('div');
+        card.className = 'ref-item';
+        if (isVid) card.innerHTML = '<video src="' + url + '" muted></video>';
+        else if (file.name.toLowerCase().endsWith('.pdf')) card.innerHTML = '<div style="padding:8px;font-size:10px;text-align:center;">PDF<br>' + file.name + '</div>';
+        else card.innerHTML = '<img src="' + url + '" alt="Ref" />';
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button'; delBtn.className = 'ref-del'; delBtn.textContent = 'X';
+        delBtn.onclick = () => removeReferenceFile(idx);
+        card.appendChild(delBtn); container.appendChild(card);
+      });
+    }
+          function fileToDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function runGeneration(overrideParams = null) {
       if (!isProActive()) { openModal('kofiModal'); alert('Please activate your $5/month Ko-fi Membership email first.'); return; }
       const falKey = sessionStorage.getItem('fal_api_key');
       if (!falKey) { openModal('falGuideModal'); alert('Please enter and save your fal.ai API key first.'); return; }
@@ -127,283 +207,69 @@ async function runGeneration(overrideParams = null) {
       ).join('');
     }
     function deleteVideoHistory(i) { videoHistory.splice(i, 1); renderVideoHistory(); }
-          // (Kode JavaScript lama Anda tetap di atas sini...)
+      
+      (function() {
+      function buildDarkDropdowns() {
+        document.querySelectorAll("select").forEach(function(sel) {
+          if (sel.dataset.customized === "1") return;
+          sel.dataset.customized = "1";
 
-    let activeApiProvider = sessionStorage.getItem("active_api_provider") || "fal";
+          var wrap = document.createElement("div");
+          wrap.className = "custom-select-wrap";
+          sel.parentNode.insertBefore(wrap, sel);
+          sel.style.display = "none";
+          wrap.appendChild(sel);
 
-    function switchApiProvider(provider) {
-      activeApiProvider = provider;
-      sessionStorage.setItem("active_api_provider", provider);
+          var trigger = document.createElement("button");
+          trigger.type = "button";
+          trigger.className = "custom-select-trigger";
+          wrap.appendChild(trigger);
 
-      const optFal = document.getElementById("optFal");
-      const optGoogle = document.getElementById("optGoogle");
-      const title = document.getElementById("byokTitle");
-      const desc = document.getElementById("byokDesc");
-      const label = document.getElementById("byokLabel");
-      const input = document.getElementById("falApiKeyInput");
-      const note = document.getElementById("byokNote");
+          var menu = document.createElement("div");
+          menu.className = "custom-select-menu";
+          wrap.appendChild(menu);
 
-      if (provider === "google") {
-        optFal.classList.remove("active");
-        optGoogle.classList.add("active", "google-active");
-        title.textContent = "Google AI Studio Key (Nano Banana)";
-        desc.innerHTML = "Free daily quota for Image generation &amp; editing. Saved in <code>sessionStorage</code>.";
-        label.textContent = "Your Google AI Studio Key";
-        input.placeholder = "AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
-        note.textContent = "Note: Google Free Key supports Image Studio. Use fal.ai Key for Video Studio.";
-      } else {
-        optGoogle.classList.remove("active", "google-active");
-        optFal.classList.add("active");
-        title.textContent = "fal.ai API Key Management";
-        desc.innerHTML = "Supports 1,500+ Image &amp; Video models. Saved in <code>sessionStorage</code> only.";
-        label.textContent = "Your fal.ai Secret Key";
-        input.placeholder = "fal_key_xxxxxxxxxxxxxxxxxxxxxxxx";
-        note.textContent = "Direct client-to-fal.ai execution. We never store your API key on any server.";
-      }
-      updateProviderKeyStatus();
-    }
+          function syncOptions() {
+            menu.innerHTML = "";
+            var opts = Array.from(sel.options);
+            var curIdx = sel.selectedIndex >= 0 ? sel.selectedIndex : 0;
+            trigger.textContent = opts.at(curIdx) ? opts.at(curIdx).textContent : "Select option";
 
-    function updateProviderKeyStatus() {
-      const statusEl = document.getElementById("apiKeyStatus");
-      const input = document.getElementById("falApiKeyInput");
-      const storageKey = activeApiProvider === "google" ? "google_api_key" : "fal_api_key";
-      const saved = sessionStorage.getItem(storageKey);
-
-      if (saved) {
-        statusEl.textContent = activeApiProvider === "google" ? "Google Key active" : "fal.ai Key active";
-        statusEl.style.color = "#34d399";
-        input.value = saved;
-      } else {
-        statusEl.textContent = "No key in session";
-        statusEl.style.color = "#6b7280";
-        input.value = "";
-      }
-    }
-
-    function saveProviderKey() {
-      const val = document.getElementById("falApiKeyInput").value.trim();
-      if (!val) return alert("Please enter your API key first.");
-      if (val.startsWith("AIza") && activeApiProvider !== "google") {
-        switchApiProvider("google");
-      }
-      const storageKey = activeApiProvider === "google" ? "google_api_key" : "fal_api_key";
-      sessionStorage.setItem(storageKey, val);
-      if (activeApiProvider === "fal" && typeof saveFalKey === "function") {
-        saveFalKey();
-      }
-      updateProviderKeyStatus();
-    }
-
-    function clearProviderKey() {
-      const storageKey = activeApiProvider === "google" ? "google_api_key" : "fal_api_key";
-      sessionStorage.removeItem(storageKey);
-      if (activeApiProvider === "fal" && typeof clearFalKey === "function") {
-        clearFalKey();
-      }
-      updateProviderKeyStatus();
-    }
-          async function generateWithGoogleGemini(promptText, referenceImagesBase64 = []) {
-      const apiKey = sessionStorage.getItem("google_api_key");
-      if (!apiKey) {
-        throw new Error("Please enter and save your Google AI Studio API Key first.");
-      }
-
-      // Susun bagian input (teks prompt + gambar referensi jika ada)
-      const parts = [{ text: promptText }];
-      for (const imgData of referenceImagesBase64) {
-        // Ambil mimeType dan data base64 murni
-        const match = imgData.match(/^data:(image\/\w+);base64,(.+)$/);
-        if (match) {
-          parts.push({
-            inlineData: {
-              mimeType: match[1],
-              data: match[2]
-            }
-          });
-        }
-      }
-
-    const endpoint = "https://googleapis.com" + encodeURIComponent(apiKey);
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: parts }],
-          generationConfig: {
-            responseModalities: ["IMAGE"]
+            opts.forEach(function(opt, idx) {
+              var item = document.createElement("div");
+              item.className = "custom-select-option" + (idx === curIdx ? " selected" : "");
+              item.textContent = opt.textContent;
+              item.onclick = function(e) {
+                e.stopPropagation();
+                sel.selectedIndex = idx;
+                sel.dispatchEvent(new Event("change", { bubbles: true }));
+                wrap.classList.remove("open");
+                syncOptions();
+              };
+              menu.appendChild(item);
+            });
           }
-        })
+
+          trigger.onclick = function(e) {
+            e.stopPropagation();
+            document.querySelectorAll(".custom-select-wrap.open").forEach(function(w) {
+              if (w !== wrap) w.classList.remove("open");
+            });
+            wrap.classList.toggle("open");
+          };
+
+          new MutationObserver(syncOptions).observe(sel, { childList: true, subtree: true, attributes: true });
+          syncOptions();
+        });
+      }
+
+      document.addEventListener("click", function() {
+        document.querySelectorAll(".custom-select-wrap.open").forEach(function(w) {
+          w.classList.remove("open");
+        });
       });
 
-    let activeApiProvider = sessionStorage.getItem("active_api_provider") || "fal";
-
-    function switchApiProvider(provider) {
-      activeApiProvider = provider;
-      sessionStorage.setItem("active_api_provider", provider);
-
-      const optFal = document.getElementById("optFal");
-      const optGoogle = document.getElementById("optGoogle");
-      const title = document.getElementById("byokTitle");
-      const desc = document.getElementById("byokDesc");
-      const label = document.getElementById("byokLabel");
-      const input = document.getElementById("falApiKeyInput");
-      const note = document.getElementById("byokNote");
-
-      // Elemen Popup API Key Guide
-      const guideTitle = document.getElementById("guideModalTitle");
-      const guideSteps = document.getElementById("guideModalSteps");
-      const guideLink = document.getElementById("guideModalLink");
-
-      // Elemen Tombol Utama Generate
-      const genBtn = document.getElementById("generateBtn");
-              if (genBtn) {
-          genBtn.textContent = "✨ Generate Image with Google AI (Free)";
-          genBtn.style.background = "linear-gradient(135deg, #0284c7, #2563eb)";
-        }
-        if (genBtn) {
-          genBtn.textContent = "Generate / Upscale with fal.ai";
-          genBtn.style.background = "";
-        }
-
-      if (provider === "google") {
-        optFal.classList.remove("active");
-        optGoogle.classList.add("active", "google-active");
-        title.textContent = "Google AI Studio Key (Nano Banana)";
-        desc.innerHTML = "Free daily quota for Image generation &amp; editing. Saved in <code>sessionStorage</code>.";
-        label.textContent = "Your Google AI Studio Key";
-        input.placeholder = "AIzaSyXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
-        note.textContent = "Note: Google Free Key supports Image Studio. Use fal.ai Key for Video Studio.";
-
-        if (guideTitle && guideSteps && guideLink) {
-          guideTitle.textContent = "How to Get Your Free Google AI Studio Key";
-          guideSteps.innerHTML = `
-            <li>Sign in with your Google account at <a href="https://aistudio.google.com/app/api-keys" target="_blank" style="color:#38bdf8;">https://aistudio.google.com</a> (no credit card required).</li>
-            <li>Click <strong>Create API key</strong> and copy the key starting with <code>AIzaSy...</code></li>
-            <li>Paste the key into the <strong>Your Google AI Studio Key</strong> input box and click <strong>Save</strong> (stored in <code>sessionStorage</code>).</li>
-          `;
-          guideLink.href = "https://aistudio.google.com/app/api-keys";
-          guideLink.textContent = "Open Google AI Studio";
-          guideLink.style.background = "#0284c7";
-        }
-
-        if (mainBtn) {
-          mainBtn.textContent = "✨ Generate Image with Google AI (Free)";
-          mainBtn.style.background = "linear-gradient(135deg, #0284c7, #2563eb)";
-        }
-      } else {
-        optGoogle.classList.remove("active", "google-active");
-        optFal.classList.add("active");
-        title.textContent = "fal.ai API Key Management";
-        desc.innerHTML = "Supports 1,500+ Image &amp; Video models. Saved in <code>sessionStorage</code> only.";
-        label.textContent = "Your fal.ai Secret Key";
-        input.placeholder = "fal_key_xxxxxxxxxxxxxxxxxxxxxxxx";
-        note.textContent = "Direct client-to-fal.ai execution. We never store your API key on any server.";
-
-        if (guideTitle && guideSteps && guideLink) {
-          guideTitle.textContent = "How to Get & Activate Your fal.ai API Key";
-          guideSteps.innerHTML = `
-            <li>Sign up at <a href="https://fal.ai" target="_blank" style="color:#818cf8;">https://fal.ai</a> and add pay-as-you-go credits under <strong>Billing</strong>.</li>
-            <li>Go to <strong>API Keys</strong> in the sidebar and click <strong>Create New Key</strong>.</li>
-            <li>Paste the secret key into the <strong>Your fal.ai Secret Key</strong> input box and click <strong>Save</strong> (stored in <code>sessionStorage</code>).</li>
-          `;
-          guideLink.href = "https://fal.ai";
-          guideLink.textContent = "Open fal.ai Keys";
-          guideLink.style.background = "";
-        }
-
-        if (mainBtn) {
-          mainBtn.textContent = "Generate / Upscale with fal.ai";
-          mainBtn.style.background = "";
-        }
-      }
-      updateProviderKeyStatus();
-    }
-
-    function updateProviderKeyStatus() {
-      const statusEl = document.getElementById("apiKeyStatus");
-      const input = document.getElementById("falApiKeyInput");
-      const storageKey = activeApiProvider === "google" ? "google_api_key" : "fal_api_key";
-      const saved = sessionStorage.getItem(storageKey);
-
-      if (saved) {
-        statusEl.textContent = activeApiProvider === "google" ? "Google Key active" : "fal.ai Key active";
-        statusEl.style.color = "#34d399";
-        input.value = saved;
-      } else {
-        statusEl.textContent = "No key in session";
-        statusEl.style.color = "#6b7280";
-        input.value = "";
-      }
-    }
-
-    function saveProviderKey() {
-      const val = document.getElementById("falApiKeyInput").value.trim();
-      if (!val) return alert("Please enter your API key first.");
-      if (val.startsWith("AIza") && activeApiProvider !== "google") {
-        switchApiProvider("google");
-      }
-      const storageKey = activeApiProvider === "google" ? "google_api_key" : "fal_api_key";
-      sessionStorage.setItem(storageKey, val);
-      if (activeApiProvider === "fal" && typeof saveFalKey === "function") {
-        saveFalKey();
-      }
-      updateProviderKeyStatus();
-    }
-
-    function clearProviderKey() {
-      const storageKey = activeApiProvider === "google" ? "google_api_key" : "fal_api_key";
-      sessionStorage.removeItem(storageKey);
-      if (activeApiProvider === "fal" && typeof clearFalKey === "function") {
-        clearFalKey();
-      }
-      updateProviderKeyStatus();
-    }
-
-    async function generateWithGoogleGemini(promptText, referenceImagesBase64 = []) {
-      const apiKey = sessionStorage.getItem("google_api_key");
-      if (!apiKey) {
-        throw new Error("Please enter and save your Google AI Studio API Key first.");
-      }
-
-      const parts = [{ text: promptText }];
-      for (const imgData of referenceImagesBase64) {
-        const match = imgData.match(/^data:(image\/\w+);base64,(.+)$/);
-        if (match) {
-          parts.push({
-            inlineData: {
-              mimeType: match.at(1),
-              data: match.at(2)
-            }
-          });
-        }
-      }
-
-      const endpoint = `https://googleapis.com{encodeURIComponent(apiKey)}`;
-
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: parts }],
-          generationConfig: {
-            responseModalities: ["IMAGE"]
-          }
-        })
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error?.message || "Google AI Studio API request failed.");
-      }
-
-      const candidateParts = data.candidates?.at(0)?.content?.parts || [];
-      const imagePart = candidateParts.find((p) => p.inlineData && p.inlineData.data);
-      if (!imagePart) {
-        throw new Error("No image returned by Google Gemini. Try refining your prompt.");
-      }
-
-      return `data:${imagePart.inlineData.mimeType || "image/png"};base64,${imagePart.inlineData.data}`;
-    }
-
-    document.addEventListener("DOMContentLoaded", () => switchApiProvider(activeApiProvider));
+      buildDarkDropdowns();
+      setTimeout(buildDarkDropdowns, 400);
+    })();
   </script>
