@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xtreme AI Studio — Futuristic Generative Media Suite</title>
+  <script src="https://cloudflare.com" defer></script>
+  <script type="module" src="https://googleapis.com" defer></script>
+  <style>
+    :root {
+      --bg-dark: #060913;
+      --panel-bg: rgba(14, 21, 40, 0.85);
+      --border-neon: rgba(0, 240, 255, 0.25);
+      --cyan: #00f0ff;
+      --purple: #9d4edd;
+      --pink: #ff2a85;
+      --green: #00e676;
+      --text-main: #f0f4ff;
+      --text-muted: #8b9bb4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    body { background: var(--bg-dark); color: var(--text-main); min-height: 100vh; overflow-x: hidden; position: relative; }
+    .bg-grid { position: fixed; inset: 0; background-image: linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 240, 255, 0.04) 1px, transparent 1px); background-size: 40px 40px; z-index: -2; pointer-events: none; }
+    .bg-glow { position: fixed; top: -20%; left: 20%; width: 60vw; height: 60vw; background: radial-gradient(circle, rgba(157, 78, 221, 0.14), transparent 70%); z-index: -1; pointer-events: none; }
+    .hidden { display: none !important; }
+    .app-header { background: rgba(8, 12, 26, 0.92); border-bottom: 1px solid var(--border-neon); padding: 16px 24px; backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 100; }
+    .header-inner { max-width: 1320px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand-wrap { display: flex; flex-direction: column; gap: 8px; }
+    .brand-banner { max-height: 58px; width: auto; object-fit: contain; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); }
+    .status-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .status-badge { padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 0.5px; }
+    .status-badge.locked { background: rgba(255, 42, 133, 0.18); color: #ff6ba9; border: 1px solid var(--pink); }
+    .status-badge.active { background: rgba(0, 230, 118, 0.18); color: #69f0ae; border: 1px solid var(--green); box-shadow: 0 0 12px rgba(0, 230, 118, 0.3); }
+    .countdown-pill { background: rgba(0, 240, 255, 0.12); color: var(--cyan); border: 1px solid var(--cyan); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .container { max-width: 1320px; margin: 24px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 22px; }
+    .glass-panel { background: var(--panel-bg); border: 1px solid var(--border-neon); border-radius: 16px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); backdrop-filter: blur(10px); }
+    .control-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+    .panel-box { background: rgba(6, 10, 22, 0.65); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .panel-title h3 { font-size: 15px; color: var(--cyan); }
+    .input-group { display: flex; gap: 8px; }
+    input[type="email"], input[type="password"], input[type="text"], select, textarea { width: 100%; background: #0a1020; border: 1px solid rgba(0, 240, 255, 0.25); color: var(--text-main); padding: 10px 12px; border-radius: 8px; font-size: 14px; outline: none; transition: 0.2s; }
+    input:focus, select:focus, textarea:focus { border-color: var(--cyan); box-shadow: 0 0 10px rgba(0, 240, 255, 0.2); }
+    .helper-text { font-size: 12px; color: var(--text-muted); }
+    .provider-pill { font-size: 11px; padding: 3px 8px; border-radius: 6px; background: rgba(157, 78, 221, 0.2); border: 1px solid var(--purple); color: #e0aaff; font-weight: 600; }
+    button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; transition: 0.2s; }
+    .btn-primary { background: linear-gradient(135deg, var(--cyan), #0088ff); color: #020617; padding: 10px 16px; white-space: nowrap; }
+    .btn-secondary { background: linear-gradient(135deg, var(--purple), #5a189a); color: #fff; padding: 10px 16px; white-space: nowrap; }
+    .btn-neon-outline { background: transparent; border: 1px solid var(--cyan); color: var(--cyan); padding: 9px 14px; }
+    .btn-neon-outline:hover { background: rgba(0, 240, 255, 0.15); }
+    .btn-cyber { background: rgba(157, 78, 221, 0.2); border: 1px solid var(--purple); color: #e0aaff; padding: 9px 14px; }
+    .btn-xs { background: rgba(255,255,255,0.08); color: var(--text-main); padding: 5px 10px; font-size: 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.12); }
+    .btn-xs.danger { border-color: var(--pink); color: #ff85b3; }
+    .btn-voice { background: #dc2626; color: #fff; padding: 6px 12px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 0 12px rgba(220, 38, 38, 0.45); }
+    .btn-voice.recording { animation: pulseRed 1s infinite; background: #ff1744; }
+    @keyframes pulseRed { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+    .studio-tabs { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+    .tab-btn { background: rgba(14, 21, 40, 0.9); color: var(--text-muted); border: 1px solid rgba(255,255,255,0.1); padding: 12px 18px; border-radius: 12px; font-size: 14px; white-space: nowrap; }
+    .tab-btn.active { background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(157, 78, 221, 0.25)); color: #fff; border-color: var(--cyan); box-shadow: 0 0 15px rgba(0, 240, 255, 0.2); }
+    .workspace-panel { display: flex; flex-direction: column; gap: 18px; }
+    .studio-row-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .control-block { display: flex; flex-direction: column; gap: 8px; }
+    .block-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    label { font-size: 13px; font-weight: 600; color: #cbd5e1; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip-btn { background: rgba(0, 240, 255, 0.08); border: 1px solid rgba(0, 240, 255, 0.3); color: var(--cyan); padding: 6px 12px; border-radius: 999px; font-size: 12px; }
+    .chip-btn:hover, .chip-btn.selected { background: var(--cyan); color: #020617; }
+    .upload-dropzone { border: 2px dashed rgba(0, 240, 255, 0.35); border-radius: 12px; padding: 18px; text-align: center; background: rgba(6, 10, 22, 0.5); position: relative; cursor: pointer; }
+    .upload-dropzone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .ref-preview-strip { display: flex; flex-direction: row; gap: 12px; overflow-x: auto; padding: 10px 4px; max-width: 100%; scrollbar-width: thin; scrollbar-color: var(--cyan) #0a1020; }
+    .ref-preview-strip::-webkit-scrollbar { height: 8px; }
+    .ref-preview-strip::-webkit-scrollbar-thumb { background: var(--cyan); border-radius: 4px; }
+    .ref-item { flex: 0 0 115px; height: 115px; border-radius: 10px; border: 1px solid var(--border-neon); overflow: hidden; position: relative; background: #050811; display: flex; align-items: center; justify-content: center; }
+    .ref-item img, .ref-item video { width: 100%; height: 100%; object-fit: cover; }
+    .ref-item .remove-ref { position: absolute; top: 4px; right: 4px; background: rgba(220,38,38,0.9); color: #fff; width: 20px; height: 20px; border-radius: 50%; font-size: 11px; }
+    .action-footer { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; justify-content: space-between; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08); }
+    .export-select-wrap { min-width: 240px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+    .btn-generate { flex: 2; min-width: 280px; background: linear-gradient(90deg, #00f0ff, #9d4edd, #ff2a85); color: #fff; padding: 14px 22px; font-size: 15px; border-radius: 10px; text-shadow: 0 1px 3px rgba(0,0,0,0.5); box-shadow: 0 0 20px rgba(0, 240, 255, 0.3); }
+    .btn-generate:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .output-viewport { background: #050811; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 16px; min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; margin-top: 12px; }
+    .svg-checkerboard { background-image: linear-gradient(45deg, #1a2236 25%, transparent 25%), linear-gradient(-45deg, #1a2236 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #1a2236 75%), linear-gradient(-45deg, transparent 75%, #1a2236 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0; padding: 20px; border-radius: 10px; width: 100%; display: flex; justify-content: center; }
+    .output-viewport img, .output-viewport video { max-width: 100%; max-height: 460px; border-radius: 10px; }
+    .output-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .history-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .history-block { margin-top: 14px; }
+    .history-block h4 { font-size: 14px; color: #e2e8f0; margin-bottom: 8px; }
+    .history-scroll-box { display: flex; gap: 14px; overflow-x: auto; max-height: 320px; overflow-y: auto; padding: 10px; background: rgba(5, 8, 17, 0.6); border-radius: 10px; border: 1px solid rgba(255,255,255,0.07); }
+    .history-card { flex: 0 0 220px; background: #0d1428; border: 1px solid var(--border-neon); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .history-card img, .history-card video { width: 100%; height: 130px; object-fit: cover; border-radius: 6px; background: #000; }
+    .history-card-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+    .affiliate-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 12px; }
+    .aff-card { background: rgba(6, 10, 22, 0.75); border: 1px solid rgba(157, 78, 221, 0.35); border-radius: 12px; padding: 16px; text-decoration: none; color: var(--text-main); display: flex; flex-direction: column; gap: 8px; transition: 0.2s; }
+    .aff-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
+    .aff-tag { font-size: 11px; color: var(--cyan); font-weight: 700; text-transform: uppercase; }
+    .aff-card p { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+    .aff-link { font-size: 12px; color: #e0aaff; font-weight: 600; margin-top: auto; }
+    .app-footer { border-top: 1px solid var(--border-neon); background: rgba(6, 9, 19, 0.95); padding: 24px 20px; margin-top: 40px; }
+    .footer-inner { max-width: 1320px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; }
+    .visitor-widgets { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+    .widget-box { background: #fff; padding: 6px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(2, 4, 12, 0.82); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
+    .modal-card { background: #0d152b; border: 1px solid var(--cyan); border-radius: 16px; max-width: 580px; width: 100%; padding: 22px; display: flex; flex-direction: column; gap: 14px; max-height: 90vh; overflow-y: auto; }
+    .modal-lg { max-width: 720px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; }
+    .close-modal { background: transparent; color: #fff; font-size: 18px; }
+    .tier-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+    .tier-card { background: #070c1a; border: 1px solid rgba(0, 240, 255, 0.3); border-radius: 12px; padding: 16px 10px; text-align: center; text-decoration: none; color: #fff; display: flex; flex-direction: column; gap: 6px; position: relative; }
+    .tier-card.popular { border-color: var(--pink); box-shadow: 0 0 15px rgba(255, 42, 133, 0.25); }
+    .tier-badge { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: var(--pink); font-size: 10px; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+    .tier-price { font-size: 26px; color: var(--cyan); }
+    .guide-step { background: rgba(255,255,255,0.03); padding: 12px; border-radius: 10px; margin-bottom: 10px; font-size: 13px; line-height: 1.5; }
+    .guide-step h4 { color: var(--cyan); margin-bottom: 6px; }
+    .guide-step ul, .guide-step ol { padding-left: 18px; }
+    .guide-step a { color: #e0aaff; }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-wrap">
+        <img src="banner.png" alt="Xtreme AI Studio" class="brand-banner" onerror="this.src='banner.jpg'" />
+        <div class="status-bar">
+          <span id="subStatusBadge" class="status-badge locked">🔒 LOCKED — Unsubscribed</span>
+          <span id="countdownDisplay" class="countdown-pill hidden">⏳ 0 Days Left</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-neon-outline" onclick="openModal('subModal')">💎 Subscribe via Ko-fi</button>
+        <button type="button" class="btn-cyber" onclick="openModal('guideModal')">📘 Setup & API Guide</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="glass-panel control-grid">
+      <div class="panel-box">
+        <div class="panel-title">
+          <h3>⚡ Account License & Activation</h3>
+          <button type="button" class="btn-xs" onclick="openModal('guideModal')">Registration & Payment Guide</button>
+        </div>
+        <div class="input-group">
+          <input type="email" id="subEmailInput" placeholder="Enter your subscribed Ko-fi email..." />
+          <button type="button" id="verifyEmailBtn" class="btn-primary">Activate</button>
+        </div>
+        <p id="subMessage" class="helper-text">Plans via Ko-fi + Telegram Bot: 1 Mo ($5) • 3 Mo ($10) • 6 Mo ($20) • 1 Yr ($40)</p>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-title">
+          <h3>🔑 Bring Your Own API Key (SessionStorage)</h3>
+          <span id="detectedProviderBadge" class="provider-pill">Provider: Auto-Detect</span>
+        </div>
+        <div class="input-group">
+          <input type="password" id="apiKeyInput" placeholder="Paste fal.ai, Replicate, Google AI, or Eachlabs Key..." />
+          <button type="button" id="saveApiKeyBtn" class="btn-secondary">Save Key</button>
+        </div>
+        <p class="helper-text">Saved temporarily in <code>sessionStorage</code>. Auto-detects provider format instantly.</p>
+      </div>
+    </section>
+
+    <nav class="studio-tabs">
+      <button class="tab-btn active" data-studio="image">🖼️ Image Studio</button>
+      <button class="tab-btn" data-studio="video">🎬 Video Studio</button>
+      <button class="tab-btn" data-studio="vector">✒️ Vector Studio</button>
+      <button class="tab-btn" data-studio="3d">🧊 3D Studio</button>
+      <button class="tab-btn" data-studio="music">🎵 Music & Song Studio</button>
+      <button class="tab-btn" data-studio="sound">🔊 Sound Studio</button>
+    </nav>
+    <section id="workspaceContainer" class="glass-panel workspace-panel">
+      <div id="studioDynamicControls"></div>
+
+      <div id="referenceMediaSection" class="control-block">
+        <div class="block-header">
+          <label id="refMediaLabel">📎 Reference Media (Max 10 Files — Auto-Detect)</label>
+          <button type="button" id="clearRefBtn" class="btn-xs danger hidden">Clear All</button>
+        </div>
+        <div class="upload-dropzone">
+          <input type="file" id="refFileInput" multiple accept=".png,.jpg,.jpeg,.webp,.tiff,.pdf,.mp4,.mov,.webm,.mkv,.avi,.mp3,.wav" />
+          <p>Click or drag & drop up to 10 reference files</p>
+          <span id="supportedFormatHint" class="helper-text">Supports: PNG, JPG, JPEG, WEBP, TIFF, PDF</span>
+        </div>
+        <div id="refPreviewStrip" class="ref-preview-strip hidden"></div>
+      </div>
+
+      <div class="control-block">
+        <div class="block-header">
+          <label for="mainPromptInput" id="mainPromptLabel">✍️ Creative Prompt Description</label>
+          <button type="button" id="voicePromptBtn" class="btn-voice">🎙️ Voice-to-Prompt</button>
+        </div>
+        <textarea id="mainPromptInput" rows="3" placeholder="Describe your creation or click any preset chip above..."></textarea>
+      </div>
+
+      <div id="lyricsStudioSection" class="control-block hidden">
+        <div class="block-header">
+          <label for="songLyricsInput">🎤 Song Lyrics & Structure Metatags</label>
+          <div class="chip-row">
+            <button type="button" class="chip-btn" onclick="insertLyricTag('[Intro]\n')">+ Intro</button>
+            <button type="button" class="chip-btn" onclick="insertLyricTag('\n[Verse 1]\n')">+ Verse</button>
+            <button type="button" class="chip-btn" onclick="insertLyricTag('\n[Pre-Chorus]\n')">+ Pre-Chorus</button>
+            <button type="button" class="chip-btn" onclick="insertLyricTag('\n[Chorus]\n')">+ Chorus</button>
+            <button type="button" class="chip-btn" onclick="insertLyricTag('\n[Bridge]\n')">+ Bridge</button>
+            <button type="button" class="chip-btn" onclick="insertLyricTag('\n[Instrumental Break]\n')">+ Solo/Break</button>
+            <button type="button" class="chip-btn" onclick="insertLyricTag('\n[Outro]\n')">+ Outro</button>
+          </div>
+        </div>
+        <textarea id="songLyricsInput" rows="5" placeholder="[Verse 1]&#10;Write your song lyrics here...&#10;&#10;[Chorus]&#10;Main hook goes here..."></textarea>
+      </div>
+
+      <div class="action-footer">
+        <div class="export-select-wrap">
+          <label for="exportFormatSelect">💾 Download / Export Format</label>
+          <select id="exportFormatSelect"></select>
+        </div>
+        <button type="button" id="mainGenerateBtn" class="btn-generate">
+          🚀 Generate with fal.ai / Replicate / Google AI / Eachlabs
+        </button>
+      </div>
+    </section>
+
+    <section id="activeOutputSection" class="glass-panel hidden">
+      <div class="panel-title">
+        <h3 id="outputTitle">✨ Studio Output Review</h3>
+        <div class="output-actions" id="outputActionButtons"></div>
+      </div>
+      <div id="outputViewport" class="output-viewport"></div>
+    </section>
+    <section class="glass-panel">
+      <div class="history-header">
+        <h3>🗂️ Studio Review & Upscaler History</h3>
+        <div class="chip-row">
+          <button type="button" id="toggleImgHistoryBtn" class="btn-xs">Hide Image History</button>
+          <button type="button" id="toggleVidHistoryBtn" class="btn-xs">Hide Video History</button>
+        </div>
+      </div>
+      <div id="imageHistoryWrapper" class="history-block">
+        <h4>🖼️ Image & Upscaler Review History</h4>
+        <div id="imageHistoryList" class="history-scroll-box"><p class="helper-text">No images generated yet.</p></div>
+      </div>
+      <div id="videoHistoryWrapper" class="history-block">
+        <h4>🎬 Video & Upscaler Review History</h4>
+        <div id="videoHistoryList" class="history-scroll-box"><p class="helper-text">No videos generated yet.</p></div>
+      </div>
+      <div class="history-block">
+        <h4>🧊 Vector, 3D & Audio Studio History</h4>
+        <div id="otherHistoryList" class="history-scroll-box"><p class="helper-text">No Vector, 3D, or Audio items yet.</p></div>
+      </div>
+    </section>
+
+    <section class="glass-panel">
+      <div class="panel-title">
+        <h3>🌐 Pro Creator Ecosystem & Partner Tools</h3>
+        <span class="helper-text">Upgrade your post-production and global creator business</span>
+      </div>
+      <div class="affiliate-grid">
+        <a href="https://elevenlabs.io" target="_blank" rel="noopener noreferrer" class="aff-card">
+          <span class="aff-tag">AI Voice & Dubbing</span>
+          <h4>ElevenLabs AI Voice</h4>
+          <p>Ultra-realistic AI voice synthesis, voice cloning, and multilingual video dubbing.</p>
+          <span class="aff-link">Launch ElevenLabs →</span>
+        </a>
+        <a href="https://adobe.com" target="_blank" rel="noopener noreferrer" class="aff-card">
+          <span class="aff-tag">Creative Suite</span>
+          <h4>Adobe Creative Cloud</h4>
+          <p>Edit exported SVG vectors in Illustrator, retouch photos in Photoshop, and edit in Premiere.</p>
+          <span class="aff-link">Explore Adobe CC →</span>
+        </a>
+        <a href="https://topazlabs.com" target="_blank" rel="noopener noreferrer" class="aff-card">
+          <span class="aff-tag">Neural Enhancement</span>
+          <h4>Topaz Photo & Video AI</h4>
+          <p>Desktop-grade local AI upscaling, motion deblur, and 60fps frame interpolation.</p>
+          <span class="aff-link">Get Topaz AI →</span>
+        </a>
+        <a href="https://wise.com" target="_blank" rel="noopener noreferrer" class="aff-card">
+          <span class="aff-tag">Global Finance</span>
+          <h4>Wise Global Account</h4>
+          <p>Receive international client payments and pay AI cloud APIs with real exchange rates.</p>
+          <span class="aff-link">Open Wise Account →</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <div>
+        <h4>XTREME AI STUDIO</h4>
+        <p class="helper-text">All-in-One Generative Media Suite • Multi-Provider Cloud Inference</p>
+      </div>
+      <div class="visitor-widgets">
+        <div class="widget-box">
+          <a href="https://flagcounter.com" target="_blank" rel="noopener noreferrer"><img src="https://flagcounter.com" alt="Flag Counter" border="0"></a>
+        </div>
+        <div class="widget-box">
+          <script type="text/javascript" src="https://livetrafficfeed.com" async="async"></script>
+          <noscript><a href="https://livetrafficfeed.com">Free Revolver Maps</a></noscript>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <div id="subModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>💎 Choose Subscription Plan (Ko-fi)</h3>
+        <button type="button" class="close-modal" onclick="closeModal('subModal')">✕</button>
+      </div>
+      <p class="helper-text">Use the exact same email on Ko-fi checkout. Our Telegram Bot automatically activates your license.</p>
+      <div class="tier-grid">
+        <a href="https://ko-fi.com" target="_blank" rel="noopener noreferrer" class="tier-card"><span>1 Month</span><strong class="tier-price">$5</strong><span class="helper-text">30 Days</span></a>
+        <a href="https://ko-fi.com" target="_blank" rel="noopener noreferrer" class="tier-card popular"><span class="tier-badge">POPULAR</span><span>3 Months</span><strong class="tier-price">$10</strong><span class="helper-text">90 Days</span></a>
+        <a href="https://ko-fi.com" target="_blank" rel="noopener noreferrer" class="tier-card"><span>6 Months</span><strong class="tier-price">$20</strong><span class="helper-text">180 Days</span></a>
+        <a href="https://ko-fi.com" target="_blank" rel="noopener noreferrer" class="tier-card"><span>1 Year</span><strong class="tier-price">$40</strong><span class="helper-text">365 Days</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div id="guideModal" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3>📘 Complete Setup & API Key Guide</h3>
+        <button type="button" class="close-modal" onclick="closeModal('guideModal')">✕</button>
+      </div>
+      <div class="guide-step">
+        <h4>1. Register, Pay & Activate License</h4>
+        <ol>
+          <li>Click <strong>Subscribe via Ko-fi</strong> and choose $5, $10, $20, or $40.</li>
+          <li>Enter your email during payment. Our Telegram Bot unlocks your email automatically.</li>
+          <li>Paste that email in the <strong>Account License & Activation</strong> input and click <strong>Activate</strong>.</li>
+        </ol>
+      </div>
+      <div class="guide-step">
+        <h4>2. Obtain & Top Up Your AI API Keys (BYOK)</h4>
+        <ul>
+          <li><strong>fal.ai:</strong> Register at <a href="https://fal.ai" target="_blank">fal.ai</a> → Billing → Add Balance → API Keys → Create Key.</li>
+          <li><strong>Replicate:</strong> Register at <a href="https://replicate.com" target="_blank">replicate.com</a> → Account → API Tokens (<code>r8_...</code>).</li>
+          <li><strong>Google AI Key:</strong> Visit <a href="https://google.com" target="_blank">https://google.com</a> → Create API Key (<code>AIza...</code>).</li>
+          <li><strong>Eachlabs:</strong> Register at <a href="https://eachlabs.ai" target="_blank">eachlabs.ai</a> → Dashboard → API Keys.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <script>
+    let currentStudio = 'image';
+    let uploadedFiles = [];
+    let historyItems = { image: [], video: [], other: [] };
+    let countdownTimer = null;
+
+    const STUDIO_CONFIG = {
+      image: {
+        formats: ['PNG', 'JPG', 'JPEG', 'WEBP', 'TIFF', 'PDF'],
+        accept: '.png,.jpg,.jpeg,.webp,.tiff,.pdf,.mp4,.mov,.webm',
+        hint: 'Supports: PNG, JPG, JPEG, WEBP, TIFF, PDF (up to 10 references)',
+        html: `
+          <div class="control-block">
+            <label>⚙️ Operation Mode</label>
+            <div class="chip-row">
+              <button type="button" class="chip-btn" onclick="selectOpMode('Image-to-Image', 'image')">Image-to-Image</button>
+              <button type="button" class="chip-btn" onclick="selectOpMode('Video-to-Image', 'video')">Video-to-Image</button>
+            </div>
+          </div>
+          <div class="control-block">
+            <label>🪄 Complex Edit Tools</label>
+            <div class="chip-row">
+              <button type="button" class="chip-btn" onclick="appendPrompt('Add/Remove/Merge character')">Add/Remove/Merge Character</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('Change outfit/clothing')">Change Outfit</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('Change/Remove background')">Change/Remove Background</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('Remove unwanted object in image')">Remove Object</button>
+            </div>
+          </div>
+          <div class="studio-row-2">
+            <div class="control-block">
+              <label>🎨 Output Image Type</label>
+              <div class="chip-row">
+                <button type="button" class="chip-btn" onclick="appendPrompt('Photorealistic photo')">Photo</button>
+                <button type="button" class="chip-btn" onclick="appendPrompt('2D Animation style')">2D Animation</button>
+                <button type="button" class="chip-btn" onclick="appendPrompt('3D Animation render')">3D Animation</button>
+              </div>
+            </div>
+            <div class="control-block">
+              <label>🔍 Image Upscaler</label>
+              <div class="chip-row">
+                <button type="button" class="chip-btn" onclick="appendPrompt('Upscale 2K resolution')">2K</button>
+                <button type="button" class="chip-btn" onclick="appendPrompt('Upscale 4K Ultra HD')">4K</button>
+                <button type="button" class="chip-btn" onclick="appendPrompt('Upscale 6K resolution')">6K</button>
+                <button type="button" class="chip-btn" onclick="appendPrompt('Upscale 8K Masterpiece')">8K</button>
+              </div>
+            </div>
+          </div>`
+      },
+      video: {
+        formats: ['MP4', 'MOV', 'WEBM', 'MKV', 'AVI'],
+        accept: '.mp4,.mov,.webm,.mkv,.avi,.png,.jpg,.jpeg,.webp',
+        hint: 'Supports: MP4, MOV, WEBM, MKV, AVI & Reference Images (up to 10 files)',
+        html: `
+          <div class="control-block">
+            <label>⚙️ Operation Mode</label>
+            <div class="chip-row">
+              <button type="button" class="chip-btn" onclick="selectOpMode('Video-to-Image', 'image')">Video-to-Image</button>
+              <button type="button" class="chip-btn" onclick="selectOpMode('Video-to-Video', 'video')">Video-to-Video</button>
+            </div>
+          </div>
+          <div class="control-block">
+            <label>🪄 Complex Video Edit</label>
+            <div class="chip-row">
+              <button type="button" class="chip-btn" onclick="appendPrompt('Add/Remove/Merge character')">Add/Remove/Merge Character</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('Change outfit')">Change Outfit</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('Change/Remove background')">Change/Remove Background</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('Remove object in video')">Remove Object</button>
+            </div>
+          </div>
+          <div class="studio-row-2">
+            <div class="control-block">
+              <label>🎬 Output Video Type</label>
+              <div class="chip-row">
+                <button type="button" class="chip-btn" onclick="appendPrompt('Realistic live-action video')">Photo / Realistic</button>
+                <button type="button" class="chip-btn" onclick="appendPrompt('2D Animated video')">2D Animation</button>
+                <button type="button" class="chip-btn" onclick="appendPrompt('3D CGI Animation')">3D Animation</button>
+              </div>
+            </div>
+            <div class="control-block">
+              <label>🔍 Video Upscaler</label>
+              <div class="chip-row">
+                <button type="button" class="chip-btn" onclick="appendPrompt('Video Upscale 2K')">2K</button>
+                <button type="button" class="chip-btn" onclick="appendPrompt('Video Upscale 4K 60fps')">4K</button>
+              </div>
+            </div>
+          </div>`
+      },
+      vector: {
+        formats: ['SVG (Editable Vector)', 'PNG (Transparent)', 'EPS', 'PDF', 'AI'],
+        accept: '.png,.jpg,.jpeg,.webp',
+        hint: 'Optional: Upload up to 10 sketch/logo images (.png, .jpg) to Vectorize',
+        html: `
+          <div class="studio-row-2">
+            <div class="control-block">
+              <label>⚙️ Operation Mode</label>
+              <select id="vecMode" onchange="appendPrompt(this.value)">
+                <option value="Text-to-Vector (Recraft V4)">Text-to-Vector (Recraft V4)</option>
+                <option value="Image-to-Vector / Vectorize">Image-to-Vector / Vectorize</option>
+                <option value="Logo & Icon Generator">Logo & Icon Generator</option>
+              </select>
+            </div>
+            <div class="control-block">
+              <label>✒️ Vector Style</label>
+              <select onchange="appendPrompt(this.value)">
+                <option value="Flat Vector">Flat Vector</option>
+                <option value="Minimalist Icon">Minimalist Icon</option>
+                <option value="Line Art">Line Art</option>
+                <option value="Geometric">Geometric</option>
+                <option value="Mascot / Emblem">Mascot / Emblem</option>
+              </select>
+            </div>
+            <div class="control-block">
+              <label>🎨 Color Palette</label>
+              <select onchange="appendPrompt(this.value)">
+                <option value="Full Color">Full Color</option>
+                <option value="Monochrome / Black">Monochrome / Black</option>
+                <option value="2-Tone">2-Tone</option>
+                <option value="Pastel">Pastel</option>
+              </select>
+            </div>
+          </div>
+          <div class="control-block">
+            <label>⚡ Vector Quick Presets</label>
+            <div class="chip-row">
+              <button type="button" class="chip-btn" onclick="appendPrompt('Transparent BG')">Transparent BG</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('Clean Path / Low Nodes')">Clean Path / Low Nodes</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('App Icon')">App Icon</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('Sticker Outline')">Sticker Outline</button>
+            </div>
+          </div>`
+      },
+      '3d': {
+        formats: ['GLB (Blender / Web Ready)', 'OBJ', 'FBX', 'STL (3D Print)'],
+        accept: '.png,.jpg,.jpeg,.webp',
+        hint: 'Optional: Upload 1–4 multi-view images (front, side, back) up to 10 images for Image-to-3D',
+        html: `
+          <div class="studio-row-2">
+            <div class="control-block">
+              <label>⚙️ Operation Mode</label>
+              <select onchange="appendPrompt(this.value)">
+                <option value="Text-to-3D Model (Meshy / Rodin)">Text-to-3D Model (Meshy / Rodin)</option>
+                <option value="Image-to-3D (Single / Multi-View)">Image-to-3D (Single / Multi-View)</option>
+                <option value="3D Retexture / PBR Material">3D Retexture / PBR Material</option>
+              </select>
+            </div>
+            <div class="control-block">
+              <label>🕸️ Mesh Topology</label>
+              <select onchange="appendPrompt(this.value)">
+                <option value="Quad Mesh (Blender Ready)">Quad Mesh (Blender Ready)</option>
+                <option value="Triangle Mesh">Triangle Mesh</option>
+                <option value="Low-Poly (Game Asset)">Low-Poly (Game Asset)</option>
+              </select>
+            </div>
+            <div class="control-block">
+              <label>📐 Detail / Polycount</label>
+              <select onchange="appendPrompt(this.value)">
+                <option value="Standard (30k)">Standard (30k)</option>
+                <option value="High Detail (100k)">High Detail (100k)</option>
+                <option value="Low-Poly (5k)">Low-Poly (5k)</option>
+              </select>
+            </div>
+          </div>
+          <div class="control-block">
+            <label>⚡ 3D Quick Presets</label>
+            <div class="chip-row">
+              <button type="button" class="chip-btn" onclick="appendPrompt('PBR Textures')">PBR Textures</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('T-Pose Character')">T-Pose Character</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('Hard Surface')">Hard Surface</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('Solid / 3D Print')">Solid / 3D Print</button>
+            </div>
+          </div>`
+      },
+      music: {
+        formats: ['MP3 (320 kbps)', 'WAV (48 kHz Studio)', 'FLAC', 'OGG / AAC (M4A)', 'LRC / TXT (Lyrics)'],
+        accept: '.mp3,.wav',
+        hint: '',
+        html: `
+          <div class="studio-row-2">
+            <div class="control-block">
+              <label>⚙️ Operation Mode</label>
+              <select onchange="appendPrompt(this.value)">
+                <option value="Full Song (Vocals + Lyrics)">Full Song (Vocals + Lyrics)</option>
+                <option value="Instrumental / Backsound Only">Instrumental / Backsound Only</option>
+                <option value="Jingle / Short Intro (15–30s)">Jingle / Short Intro (15–30s)</option>
+              </select>
+            </div>
+            <div class="control-block">
+              <label>🎤 Vocal Type</label>
+              <select onchange="appendPrompt(this.value)">
+                <option value="Auto Vocal">Auto</option>
+                <option value="Female Vocal">Female Vocal</option>
+                <option value="Male Vocal">Male Vocal</option>
+                <option value="Duet (Male & Female)">Duet (Male & Female)</option>
+                <option value="Choir">Choir</option>
+                <option value="Rap / Spoken Word">Rap / Spoken Word</option>
+                <option value="No Vocal (Instrumental Only)">No Vocal (Instrumental)</option>
+              </select>
+            </div>
+            <div class="control-block">
+              <label>⏱️ Tempo & Duration</label>
+              <select onchange="appendPrompt(this.value)">
+                <option value="Medium Groove (100 BPM) - 1 Minute">Medium (100 BPM) • 1 Min</option>
+                <option value="Slow Ballad (75 BPM) - Full Song">Slow Ballad (75 BPM) • Full Song</option>
+                <option value="Upbeat Pop/EDM (128 BPM) - 30s">Upbeat (128 BPM) • 30 Sec</option>
+                <option value="Epic Cinematic - 2 Minutes">Epic Cinematic • 2 Min</option>
+              </select>
+            </div>
+          </div>
+          <div class="control-block">
+            <label>🎸 Genre & Mood Presets</label>
+            <div class="chip-row">
+              <button type="button" class="chip-btn" onclick="appendPrompt('Acoustic Pop')">Acoustic Pop</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('Lo-Fi Chill')">Lo-Fi Chill</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('Cinematic Orchestra')">Cinematic Orchestra</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('Rock / Metal')">Rock / Metal</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('Jazz / R&B / Soul')">Jazz / R&B</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('EDM / Electronic')">EDM / Electronic</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('Retro Synthwave 80s')">Synthwave 80s</button>
+            </div>
+          </div>`
+      },
+      sound: {
+        formats: ['WAV (Uncompressed 48kHz)', 'MP3 (320 kbps)', 'OGG (Game Asset)'],
+        accept: '.png,.jpg,.jpeg,.webp,.mp4,.mov,.webm',
+        hint: 'Optional: Upload image or short video for Auto Foley detection',
+        html: `
+          <div class="studio-row-2">
+            <div class="control-block">
+              <label>⚙️ Operation Mode</label>
+              <select onchange="appendPrompt(this.value)">
+                <option value="Text-to-Sound Effects (SFX)">Text-to-Sound Effects (SFX)</option>
+                <option value="Image / Video-to-Sound (Auto Foley)">Image / Video-to-Sound (Auto Foley)</option>
+                <option value="Ambience & Nature Loop">Ambience & Nature Loop</option>
+              </select>
+            </div>
+            <div class="control-block">
+              <label>🔊 Sound Category</label>
+              <select onchange="appendPrompt(this.value)">
+                <option value="Cinematic & Whoosh">Cinematic & Whoosh</option>
+                <option value="Nature & Weather">Nature & Weather</option>
+                <option value="Game & UI Clicks">Game & UI Clicks</option>
+                <option value="Footsteps & Foley">Footsteps & Foley</option>
+                <option value="Sci-Fi & Explosions">Sci-Fi & Explosions</option>
+                <option value="Human & Crowd">Human & Crowd</option>
+              </select>
+            </div>
+            <div class="control-block">
+              <label>🏛️ Environment / Space & Duration</label>
+              <select onchange="appendPrompt(this.value)">
+                <option value="Dry / Close Mic - 3 Seconds">Dry / Close Mic (3s)</option>
+                <option value="Outdoor Open Air - 5 Seconds">Outdoor Open Air (5s)</option>
+                <option value="Indoor Room - 10 Seconds">Indoor Room (10s)</option>
+                <option value="Large Hall / Reverb - 15 Seconds">Large Hall / Reverb (15s)</option>
+              </select>
+            </div>
+          </div>
+          <div class="control-block">
+            <label>⚡ Sound Quick Presets</label>
+            <div class="chip-row">
+              <button type="button" class="chip-btn" onclick="appendPrompt('Thunder & Rain')">Thunder & Rain</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('Cinematic Boom')">Cinematic Boom</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('Transition Whoosh')">Transition Whoosh</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('Forest Birds')">Forest Birds</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('UI Notification')">UI Notification</button>
+              <button type="button" class="chip-btn" onclick="appendPrompt('Footsteps')">Footsteps</button>
+            </div>
+          </div>`
+      }
+    };
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function appendPrompt(text) {
+      const box = document.getElementById('mainPromptInput');
+      const cur = box.value.trim();
+      if (!cur.includes(text)) box.value = cur ? `${cur}, ${text}` : text;
+    }
+
+    function selectOpMode(label, mediaType) {
+      appendPrompt(label);
+      document.getElementById('refMediaLabel').textContent = `📎 Upload ${mediaType.toUpperCase()} Reference (Max 10 Files)`;
+    }
+
+    function insertLyricTag(tag) {
+      const box = document.getElementById('songLyricsInput');
+      box.value += tag;
+      box.focus();
+    }
+    function switchStudio(studio) {
+      currentStudio = studio;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.studio === studio));
+      const cfg = STUDIO_CONFIG[studio];
+      document.getElementById('studioDynamicControls').innerHTML = cfg.html;
+      const exp = document.getElementById('exportFormatSelect');
+      exp.innerHTML = cfg.formats.map(f => `<option value="${f}">${f}</option>`).join('');
+
+      const refSec = document.getElementById('referenceMediaSection');
+      const lyrSec = document.getElementById('lyricsStudioSection');
+      if (studio === 'music') {
+        refSec.classList.add('hidden');
+        lyrSec.classList.remove('hidden');
+        document.getElementById('mainPromptLabel').textContent = '🎼 Style & Genre Prompt (Instruments, Mood & Tempo)';
+      } else {
+        refSec.classList.remove('hidden');
+        lyrSec.classList.add('hidden');
+        document.getElementById('refFileInput').accept = cfg.accept;
+        document.getElementById('supportedFormatHint').textContent = cfg.hint;
+        document.getElementById('mainPromptLabel').textContent = '✍️ Creative Prompt Description';
+      }
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchStudio(btn.dataset.studio)));
+    document.getElementById('refFileInput').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files).slice(0, 10 - uploadedFiles.length);
+      files.forEach(file => uploadedFiles.push({ file, url: URL.createObjectURL(file) }));
+      renderRefStrip();
+    });
+
+    document.getElementById('clearRefBtn').addEventListener('click', () => {
+      uploadedFiles = [];
+      renderRefStrip();
+    });
+
+    function renderRefStrip() {
+      const strip = document.getElementById('refPreviewStrip');
+      const clearBtn = document.getElementById('clearRefBtn');
+      if (!uploadedFiles.length) {
+        strip.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+        return;
+      }
+      strip.classList.remove('hidden');
+      clearBtn.classList.remove('hidden');
+      strip.innerHTML = uploadedFiles.map((item, idx) => {
+        const isVid = item.file.type.startsWith('video/');
+        const media = isVid ? `<video src="${item.url}" muted></video>` : `<img src="${item.url}" alt="ref" />`;
+        return `<div class="ref-item">${media}<button type="button" class="remove-ref" onclick="removeRef(${idx})">✕</button></div>`;
+      }).join('');
+    }
+    function removeRef(i) { uploadedFiles.splice(i, 1); renderRefStrip(); }
+    const voiceBtn = document.getElementById('voicePromptBtn');
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRec) {
+      const rec = new SpeechRec();
+      rec.lang = 'en-US';
+      voiceBtn.addEventListener('click', () => { rec.start(); voiceBtn.classList.add('recording'); voiceBtn.textContent = '🔴 Listening...'; });
+      rec.onresult = (e) => { appendPrompt(e.results[0][0].transcript); };
+      rec.onend = () => { voiceBtn.classList.remove('recording'); voiceBtn.textContent = '🎙️ Voice-to-Prompt'; };
+    } else {
+      voiceBtn.addEventListener('click', () => alert('Voice recognition is not supported in this browser.'));
+    }
+
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    function detectProvider(key) {
+      if (!key) return 'Auto-Detect';
+      if (key.startsWith('r8_')) return 'Replicate';
+      if (key.startsWith('AIza')) return 'Google AI Studio';
+      if (key.includes(':')) return 'fal.ai';
+      return 'Eachlabs / Custom';
+    }
+    apiKeyInput.addEventListener('input', () => {
+      const p = detectProvider(apiKeyInput.value.trim());
+      document.getElementById('detectedProviderBadge').textContent = `Provider: ${p}`;
+      document.getElementById('mainGenerateBtn').textContent = `🚀 Generate with ${p}`;
+    });
+    document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
+      const val = apiKeyInput.value.trim();
+      if (!val) return alert('Please enter an API Key first.');
+      sessionStorage.setItem('xtreme_api_key', val);
+      alert(`API Key saved to sessionStorage (${detectProvider(val)}).`);
+    });
+    function setActiveStatus(expiryMs) {
+      const badge = document.getElementById('subStatusBadge');
+      const cd = document.getElementById('countdownDisplay');
+      badge.className = 'status-badge active';
+      badge.textContent = '✅ ACTIVE — Pro License Unlocked';
+      cd.classList.remove('hidden');
+      if (countdownTimer) clearInterval(countdownTimer);
+      const updateCd = () => {
+        const diff = expiryMs - Date.now();
+        if (diff <= 0) {
+          badge.className = 'status-badge locked';
+          badge.textContent = '🔒 LOCKED — Expired';
+          cd.classList.add('hidden');
+          clearInterval(countdownTimer);
+          return;
+        }
+        const days = Math.floor(diff / 86400000);
+        const hrs = Math.floor((diff % 86400000) / 3600000);
+        cd.textContent = `⏳ ${days}d ${hrs}h Remaining`;
+      };
+      updateCd();
+      countdownTimer = setInterval(updateCd, 60000);
+    }
+
+    document.getElementById('verifyEmailBtn').addEventListener('click', async () => {
+      const email = document.getElementById('subEmailInput').value.trim();
+      if (!email) return alert('Enter your subscribed email address.');
+      try {
+        const res = await fetch('/check-sub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+        const data = await res.json();
+        if (data.active) {
+          const exp = data.expiresAt ? new Date(data.expiresAt).getTime() : Date.now() + 30 * 86400000;
+          localStorage.setItem('xtreme_sub_exp', exp);
+          setActiveStatus(exp);
+          document.getElementById('subMessage').textContent = 'License verified! All studio engines unlocked.';
+        } else {
+          alert(data.error || 'Email not found or subscription expired.');
+        }
+      } catch (err) {
+        alert('Unable to verify subscription server.');
+      }
+    });
+    document.getElementById('toggleImgHistoryBtn').addEventListener('click', function() {
+      const w = document.getElementById('imageHistoryWrapper');
+      w.classList.toggle('hidden');
+      this.textContent = w.classList.contains('hidden') ? 'Show Image History' : 'Hide Image History';
+    });
+
+    document.getElementById('toggleVidHistoryBtn').addEventListener('click', function() {
+      const w = document.getElementById('videoHistoryWrapper');
+      w.classList.toggle('hidden');
+      this.textContent = w.classList.contains('hidden') ? 'Show Video History' : 'Hide Video History';
+    });
+
+    document.getElementById('mainGenerateBtn').addEventListener('click', () => {
+      const key = sessionStorage.getItem('xtreme_api_key') || apiKeyInput.value.trim();
+      const prompt = document.getElementById('mainPromptInput').value.trim();
+      if (!key) return alert('Please enter and save your AI API Key first.');
+      if (!prompt && currentStudio !== 'music') return alert('Please enter a prompt description.');
+
+      const btn = document.getElementById('mainGenerateBtn');
+      const oldText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ Generating via Cloud Inference...';
+
+      setTimeout(() => {
+        btn.disabled = false;
+        btn.textContent = oldText;
+        renderStudioOutput(prompt);
+      }, 800);
+    });
+    function renderStudioOutput(prompt) {
+      const outSec = document.getElementById('activeOutputSection');
+      const view = document.getElementById('outputViewport');
+      const acts = document.getElementById('outputActionButtons');
+      outSec.classList.remove('hidden');
+      const safePrompt = (prompt || '').replace(/'/g, '');
+
+      if (currentStudio === 'vector') {
+        view.innerHTML = `<div class="svg-checkerboard"><svg id="previewSvg" width="220" height="220" viewBox="0 0 200 200"><polygon points="100,15 185,175 15,175" fill="#00f0ff" stroke="#9d4edd" stroke-width="6"/></svg></div>`;
+        acts.innerHTML = `<button class="btn-xs" onclick="document.querySelector('#previewSvg polygon').setAttribute('fill','#ff2a85')">Edit Fill</button><button class="btn-xs" onclick="document.querySelector('#previewSvg polygon').setAttribute('stroke-width','12')">Adjust Stroke</button><button class="btn-xs" onclick="renderStudioOutput('${safePrompt}')">Regenerate</button><button class="btn-primary" onclick="downloadSvg()">Download .SVG</button>`;
+        addHistory('other', 'Vector SVG Output', '');
+      } else if (currentStudio === '3d') {
+        view.innerHTML = `<model-viewer src="https://modelviewer.dev" auto-rotate camera-controls style="width:100%;height:340px;background:#070c1a;border-radius:10px;"></model-viewer>`;
+        acts.innerHTML = `<button class="btn-xs" onclick="alert('Wireframe toggled')">Wireframe View</button><button class="btn-xs" onclick="alert('Texture toggled')">Texture On/Off</button><button class="btn-xs" onclick="renderStudioOutput('${safePrompt}')">Regenerate</button><a href="https://modelviewer.dev" download="model.glb" class="btn-primary" style="text-decoration:none;">Download .GLB</a>`;
+        addHistory('other', '3D Model (.GLB)', '');
+      } else if (currentStudio === 'music' || currentStudio === 'sound') {
+        const lyrics = document.getElementById('songLyricsInput').value;
+        view.innerHTML = `<audio controls style="width:100%;max-width:500px;"><source src="https://soundhelix.com" type="audio/mpeg"></audio>${currentStudio === 'music' && lyrics ? `<pre style="white-space:pre-wrap;font-size:12px;color:#cbd5e1;max-height:140px;overflow:auto;">${lyrics}</pre>` : ''}`;
+        acts.innerHTML = `<button class="btn-xs" onclick="document.querySelector('#outputViewport audio').loop=!document.querySelector('#outputViewport audio').loop;alert('Loop toggled')">Loop Play</button><button class="btn-xs" onclick="renderStudioOutput('${safePrompt}')">Regenerate</button><a href="https://soundhelix.com" download="xtreme-audio.mp3" class="btn-primary" style="text-decoration:none;">Download Audio</a>`;
+        addHistory('other', currentStudio === 'music' ? 'AI Song Track' : 'SFX Audio', '');
+      } else if (currentStudio === 'video') {
+        const vidUrl = 'https://mozilla.net';
+        view.innerHTML = `<video src="${vidUrl}" controls autoplay loop></video>`;
+        acts.innerHTML = `<button class="btn-xs" onclick="renderStudioOutput('${safePrompt}')">Regenerate Video</button><a href="${vidUrl}" download="xtreme-video.mp4" class="btn-primary" style="text-decoration:none;">Download Video</a>`;
+        addHistory('video', safePrompt || 'Generated Video', vidUrl);
+      } else {
+        const imgUrl = 'https://unsplash.com';
+        view.innerHTML = `<img src="${imgUrl}" crossorigin="anonymous" alt="Output" />`;
+        acts.innerHTML = `<button class="btn-xs" onclick="renderStudioOutput('${safePrompt}')">Regenerate Image</button><button class="btn-xs" onclick="exportImageAsPdf()">Export PDF</button><a href="${imgUrl}" download="xtreme-image.png" target="_blank" class="btn-primary" style="text-decoration:none;">Download Image</a>`;
+        addHistory('image', safePrompt || 'Generated Image', imgUrl);
+      }
+    }
+    function downloadSvg() {
+      const blob = new Blob([document.getElementById('previewSvg').outerHTML], { type: 'image/svg+xml' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'xtreme-vector.svg';
+      a.click();
+    }
+
+    function exportImageAsPdf() {
+      if (!window.jspdf) return alert('PDF library loading...');
+      const doc = new window.jspdf.jsPDF();
+      doc.text('Xtreme AI Studio — Generated Artwork', 14, 16);
+      doc.save('xtreme-artwork.pdf');
+    }
+
+    function addHistory(type, title, url) {
+      historyItems[type].unshift({ id: Date.now(), title, url });
+      renderHistory();
+    }
+
+    function deleteHistory(type, id) {
+      historyItems[type] = historyItems[type].filter(i => i.id !== id);
+      renderHistory();
+    }
+    function renderHistory() {
+      document.getElementById('imageHistoryList').innerHTML = historyItems.image.length ? historyItems.image.map(i => `<div class="history-card"><img src="${i.url}" alt="hist"/><span class="helper-text">${i.title}</span><div class="history-card-btns"><a href="${i.url}" download="img-${i.id}.png" target="_blank" class="btn-xs" style="text-decoration:none;">Download</a><button class="btn-xs" onclick="renderStudioOutput('${i.title}')">Regenerate</button><button class="btn-xs danger" onclick="deleteHistory('image',${i.id})">Delete</button></div></div>`).join('') : '<p class="helper-text">No images generated yet.</p>';
+      document.getElementById('videoHistoryList').innerHTML = historyItems.video.length ? historyItems.video.map(v => `<div class="history-card"><video src="${v.url}" controls></video><span class="helper-text">${v.title}</span><div class="history-card-btns"><a href="${v.url}" download="vid-${v.id}.mp4" class="btn-xs" style="text-decoration:none;">Download</a><button class="btn-xs" onclick="renderStudioOutput('${v.title}')">Regenerate</button><button class="btn-xs danger" onclick="deleteHistory('video',${v.id})">Delete</button></div></div>`).join('') : '<p class="helper-text">No videos generated yet.</p>';
+      document.getElementById('otherHistoryList').innerHTML = historyItems.other.length ? historyItems.other.map(o => `<div class="history-card"><strong>${o.title}</strong><span class="helper-text">ID #${o.id}</span><div class="history-card-btns"><button class="btn-xs" onclick="renderStudioOutput('${o.title}')">Load / Regenerate</button><button class="btn-xs danger" onclick="deleteHistory('other',${o.id})">Delete</button></div></div>`).join('') : '<p class="helper-text">No Vector, 3D, or Audio items yet.</p>';
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      switchStudio('image');
+      const savedKey = sessionStorage.getItem('xtreme_api_key');
+      if (savedKey) {
+        apiKeyInput.value = savedKey;
+        document.getElementById('detectedProviderBadge').textContent = `Provider: ${detectProvider(savedKey)}`;
+      }
+      const savedExp = Number(localStorage.getItem('xtreme_sub_exp'));
+      if (savedExp && savedExp > Date.now()) setActiveStatus(savedExp);
+    });
+  </script>
+</body>
+</html>
