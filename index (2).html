@@ -1,579 +1,169 @@
-<!DOCTYPE html>
-<html lang="id">
+<!doctype html>
+<html lang="en-US">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Xtreme AI Studio — All-in-One Generative Media Suite</title>
-  <script type="module" src="https://googleapis.com"></script>
-  <link rel="stylesheet" href="https://cloudflare.com" />
-  <style>
-    :root {
-      --bg-dark: #090b10;
-      --bg-card: rgba(18, 22, 33, 0.88);
-      --bg-input: #121622;
-      --border: rgba(255, 255, 255, 0.1);
-      --primary: #6366f1;
-      --accent: #ec4899;
-      --danger: #ef4444;
-      --success: #10b981;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-    body { background: radial-gradient(circle at top right, #1e1b4b, #090b10 45%); color: var(--text-main); min-height: 100vh; line-height: 1.5; }
-    header { background: rgba(9, 11, 16, 0.92); border-bottom: 1px solid var(--border); padding: 14px 20px; position: sticky; top: 0; z-index: 100; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
-    .brand { display: flex; align-items: center; gap: 8px; font-size: 1.3rem; font-weight: 800; }
-    .brand span { background: linear-gradient(90deg, #818cf8, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .badge-fal { background: rgba(99, 102, 241, 0.2); border: 1px solid #6366f1; color: #a5b4fc; font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; }
-        .container { max-width: 1380px; margin: 0 auto; padding: 18px; }
-    .top-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 20px; }
-    .card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 16px;
-  min-width: 0;
-  overflow: hidden;
-}
-    .card-title { font-size: 0.92rem; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; color: #e2e8f0; }
-    input[type="text"], input[type="email"], input[type="password"], select, textarea { width: 100%; background: var(--bg-input); border: 1px solid var(--border); color: var(--text-main); padding: 9px 11px; border-radius: 8px; font-size: 0.88rem; outline: none; }
-    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
-    .btn { padding: 9px 13px; border-radius: 8px; border: none; font-weight: 600; font-size: 0.84rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: #fff; }
-    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--accent)); }
-    .btn-secondary { background: #1e293b; border: 1px solid var(--border); }
-    .btn-kofi { background: #29abe0; }
-    .btn-danger { background: var(--danger); }
-    .btn-success { background: var(--success); }
-    .btn-sm { padding: 5px 9px; font-size: 0.76rem; }
-    .input-group { display: flex; gap: 8px; margin-bottom: 10px; }
-        .kofi-plans { display: none; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; background: rgba(0,0,0,0.35); padding: 10px; border-radius: 8px; border: 1px solid var(--border); }
-    .kofi-plans.active { display: grid; }
-    .plan-btn { background: #1e293b; border: 1px solid #38bdf8; color: #e0f2fe; padding: 8px; border-radius: 6px; text-align: center; text-decoration: none; font-size: 0.8rem; font-weight: 700; }
-    .countdown-box { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; padding: 8px 10px; border-radius: 8px; font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center; }
-    .studio-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; background: var(--bg-card); padding: 10px; border-radius: 12px; border: 1px solid var(--border); }
-    .tab-btn { flex: 1; min-width: 140px; background: transparent; border: 1px solid transparent; color: var(--text-muted); padding: 10px 14px; border-radius: 8px; font-weight: 700; font-size: 0.86rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
-    .tab-btn.active { background: linear-gradient(135deg, rgba(99, 102, 241, 0.28), rgba(236, 72, 153, 0.28)); border-color: var(--primary); color: #fff; }
-    .workspace-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; margin-bottom: 28px; }
-    @media (max-width: 960px) { .workspace-grid { grid-template-columns: 1fr; } }
-    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-    .form-group { margin-bottom: 12px; }
-    label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; }
-        .chips-container { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .chip { background: #1e293b; border: 1px solid var(--border); color: #cbd5e1; padding: 5px 10px; border-radius: 999px; font-size: 0.76rem; cursor: pointer; }
-    .chip:hover { background: var(--primary); color: #fff; }
-    .prompt-wrapper { position: relative; }
-    .prompt-wrapper textarea { padding-right: 46px; min-height: 85px; resize: vertical; }
-    .voice-btn { position: absolute; right: 10px; bottom: 10px; width: 34px; height: 34px; border-radius: 50%; background: var(--danger); color: #fff; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-    .voice-btn.recording { animation: pulse 1s infinite; background: #b91c1c; }
-    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.12); } 100% { transform: scale(1); } }
-    .ref-upload-area {
-  border: 1px dashed #475569;
-  border-radius: 10px;
-  padding: 10px;
-  background: rgba(15, 23, 42, 0.6);
-  margin-bottom: 12px;
-  min-width: 0;
-    .ref-flex-scroll {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  gap: 10px;
-  overflow-x: scroll;
-  padding: 8px 4px 12px 4px;
-  width: 100%;
-  scrollbar-width: thin;
-  scrollbar-color: #6366f1 #1e293b;
-}
-
-.ref-flex-scroll::-webkit-scrollbar {
-  height: 8px;
-  display: block;
-}
-
-.ref-flex-scroll::-webkit-scrollbar-track {
-  background: #1e293b;
-  border-radius: 999px;
-}
-
-.ref-flex-scroll::-webkit-scrollbar-thumb {
-  background: linear-gradient(90deg, #6366f1, #ec4899);
-  border-radius: 999px;
-}
-    .ref-thumb { flex: 0 0 72px; height: 72px; border-radius: 8px; border: 1px solid var(--border); position: relative; overflow: hidden; background: #0f172a; }
-    .ref-thumb img { width: 100%; height: 100%; object-fit: cover; }
-    .ref-thumb button { position: absolute; top: 2px; right: 2px; background: rgba(239,68,68,0.9); color: #fff; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 10px; cursor: pointer; }
-        .review-box { min-height: 310px; border: 1px solid var(--border); border-radius: 12px; background: #07090e; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px; position: relative; overflow: hidden; }
-    .checkerboard { background-image: linear-gradient(45deg, #1e293b 25%, transparent 25%), linear-gradient(-45deg, #1e293b 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #1e293b 75%), linear-gradient(-45deg, transparent 75%, #1e293b 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0; }
-    .review-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .history-panel { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 10px; }
-    .history-list { max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
-    .history-item { display: flex; align-items: center; justify-content: space-between; background: #121622; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.78rem; }
-    .affiliate-section { background: linear-gradient(135deg, rgba(30, 27, 75, 0.9), rgba(15, 23, 42, 0.95)); border: 1px solid rgba(129, 140, 248, 0.35); border-radius: 16px; padding: 22px; margin-bottom: 24px; }
-    .aff-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 16px 0; }
-    .metric-card { background: rgba(9, 11, 16, 0.65); border: 1px solid var(--border); padding: 14px; border-radius: 12px; }
-    .metric-card h4 { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; }
-    .metric-card .val { font-size: 1.45rem; font-weight: 800; color: #fff; margin-top: 4px; }
-    footer { background: #06080c; border-top: 1px solid var(--border); padding: 24px 20px; margin-top: 32px; }
-    .footer-grid { max-width: 1380px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; align-items: center; }
-    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 999; align-items: center; justify-content: center; padding: 16px; }
-    .modal-backdrop.open { display: flex; }
-    .modal-box { background: #0f172a; border: 1px solid #334155; border-radius: 14px; max-width: 600px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 20px; }
-    .hidden { display: none !important; }
-     .modal-backdrop { display: none !important; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 999; align-items: center; justify-content: center; padding: 16px; }
-.modal-backdrop.open { display: flex !important; }
- 
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b16">
+  <meta name="description" content="Xtreme AI Studio — your creative AI workspace.">
+  <title>Xtreme AI Studio — Create Beyond Limits</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <i class="fa-solid fa-bolt" style="color:#ec4899;"></i>
-      <div>XTREME <span>AI STUDIO</span></div>
-      <span class="badge-fal">Powered by fal.ai</span>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Xtreme AI Studio home">
+      <img src="/banner.jpg" alt="Xtreme AI Studio logo" onerror="this.style.display='none';document.querySelector('.brand-fallback').style.display='grid'">
+      <span class="brand-fallback">X<span>AI</span></span>
+      <span class="brand-copy"><b>XTREME AI STUDIO</b><small>CREATE BEYOND LIMITS</small></span>
+    </a>
+    <div class="top-actions">
+      <span class="status-pill"><i></i> SYSTEM ONLINE</span>
+      <button class="btn btn-ghost btn-small" id="openApiKeys">API KEYS</button>
+      <button class="avatar" title="Account">U</button>
     </div>
-    <button class="btn btn-secondary btn-sm" onclick="openModal('modal-guide')">
-      <i class="fa-solid fa-book-open"></i> Panduan API Key (fal.ai / Replicate / Google AI / Eachlabs)
-    </button>
   </header>
 
-  <div class="container">
-    <div class="top-panels">
-       <div class="card">
-        <div class="card-title">
-          <span><i class="fa-solid fa-crown" style="color:#f59e0b;"></i> Langganan Lisensi (Ko-fi & Bot Telegram)</span>
-        </div>
-        <button class="btn btn-kofi" style="width:100%;" onclick="toggleKofiPlans()">
-          <i class="fa-solid fa-mug-hot"></i> Pilih Paket Langganan Bulanan via Ko-fi
-        </button>
-        <div id="kofiPlans" class="kofi-plans">
-          <a href="https://ko-fi.com" target="_blank" class="plan-btn">1 Bulan — $5</a>
-          <a href="https://ko-fi.com" target="_blank" class="plan-btn">3 Bulan — $10</a>
-          <a href="https://ko-fi.com" target="_blank" class="plan-btn">6 Bulan — $20</a>
-          <a href="https://ko-fi.com" target="_blank" class="plan-btn">1 Tahun — $40</a>
-        </div>
-        <p style="font-size:0.75rem; color:var(--text-muted); margin-top:8px;">
-          <i class="fa-brands fa-telegram" style="color:#38bdf8;"></i> Otomatis terhubung ke Bot Telegram untuk aktivasi email.
-        </p>
-       </div>
-          <div class="card">
-        <div class="card-title">
-          <span><i class="fa-solid fa-envelope-circle-check" style="color:#10b981;"></i> Aktivasi Akun Email</span>
-          <button class="btn btn-secondary btn-sm" onclick="openModal('modal-activation')">
-            <i class="fa-solid fa-circle-question"></i> Panduan Daftar
-          </button>
-        </div>
-        <div class="input-group">
-          <input type="email" id="licenseEmail" placeholder="Masukkan email terdaftar Anda..." />
-          <button class="btn btn-success" onclick="activateLicense()">Aktivasi</button>
-        </div>
-        <div class="countdown-box">
-          <span><i class="fa-solid fa-hourglass-half"></i> Sisa Masa Aktif:</span>
-          <strong id="countdownDisplay">Belum Aktif (0 Hari 00:00:00)</strong>
-        </div>
-          </div>
-           <div class="card">
-        <div class="card-title">
-          <span><i class="fa-solid fa-key" style="color:#818cf8;"></i> API Key fal.ai (BYOK - SessionStorage)</span>
-          <span id="apiStatusBadge" style="font-size:0.72rem; color:#f87171;">● Belum Tersimpan</span>
-        </div>
-        <div class="input-group">
-          <input type="password" id="falApiKeyInput" placeholder="Tempel fal_key_... Anda di sini" />
-          <button class="btn btn-primary" onclick="saveApiKey()">Simpan</button>
-          <button class="btn btn-secondary" onclick="clearApiKey()" title="Hapus Key"><i class="fa-solid fa-trash"></i></button>
-        </div>
-        <p style="font-size:0.75rem; color:var(--text-muted);">
-          Kunci disimpan di <code>sessionStorage</code> browser dan otomatis terhapus saat tab ditutup.
-        </p>
+  <main class="shell">
+    <section class="hero">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-line"></span> THE CREATOR'S COMMAND CENTER</div>
+        <h1>Imagine it.<br><em>Generate it.</em></h1>
+        <p class="hero-sub">One workspace. Limitless creative possibilities.</p>
       </div>
-    </div>
-        <div class="studio-tabs">
-      <button class="tab-btn active" onclick="switchStudio('image', this)"><i class="fa-solid fa-image"></i> Image Studio</button>
-      <button class="tab-btn" onclick="switchStudio('video', this)"><i class="fa-solid fa-film"></i> Video Studio</button>
-      <button class="tab-btn" onclick="switchStudio('vector', this)"><i class="fa-solid fa-bezier-curve"></i> Vector Studio</button>
-      <button class="tab-btn" onclick="switchStudio('3d', this)"><i class="fa-solid fa-cube"></i> 3D Studio</button>
-      <button class="tab-btn" onclick="switchStudio('music', this)"><i class="fa-solid fa-music"></i> Music & Song Studio</button>
-      <button class="tab-btn" onclick="switchStudio('sound', this)"><i class="fa-solid fa-volume-high"></i> Sound Studio</button>
-    </div>
+      <div class="hero-orb" aria-hidden="true"><div class="orb-core"></div><span class="orb-ring ring-one"></span><span class="orb-ring ring-two"></span><span class="orb-cross">✳</span></div>
+    </section>
 
-    <div class="workspace-grid">
-      <div class="card">
-        <div class="card-title">
-          <span id="studioTitle"><i class="fa-solid fa-wand-magic-sparkles"></i> Image Studio — Generator, Editor & Upscaler (2K–8K)</span>
-          <span id="activeModelTag" class="badge-fal">fal-ai/flux-pro</span>
-        </div>
-        <div id="studioControls"></div>
-                <div class="form-group">
-          <label id="promptLabel">Perintah Teks / Voice-to-Prompt (Klik ikon mikrofon merah untuk dikte suara)</label>
-          <div class="prompt-wrapper">
-            <textarea id="mainPrompt" placeholder="Deskripsikan gambar, video, vektor, model 3D, genre musik, atau efek suara..."></textarea>
-            <button type="button" class="voice-btn" id="voiceBtn" onclick="startVoiceToPrompt('mainPrompt', this)" title="Voice-to-Prompt">
-              <i class="fa-solid fa-microphone"></i>
-            </button>
-          </div>
-        </div>
-
-        <div id="lyricsSection" class="form-group hidden">
-          <label>Song Lyrics Box (Sisipkan tag struktur lagu)</label>
-          <div class="chips-container">
-            <span class="chip" onclick="insertLyricTag('[Intro]\n')">+ Intro</span>
-            <span class="chip" onclick="insertLyricTag('\n[Verse 1]\n')">+ Verse</span>
-            <span class="chip" onclick="insertLyricTag('\n[Pre-Chorus]\n')">+ Pre-Chorus</span>
-            <span class="chip" onclick="insertLyricTag('\n[Chorus]\n')">+ Chorus</span>
-            <span class="chip" onclick="insertLyricTag('\n[Bridge]\n')">+ Bridge</span>
-            <span class="chip" onclick="insertLyricTag('\n[Instrumental / Solo]\n')">+ Solo</span>
-            <span class="chip" onclick="insertLyricTag('\n[Outro]\n')">+ Outro</span>
-          </div>
-          <textarea id="songLyricsInput" rows="4" placeholder="[Verse 1]&#10;Di bawah langit senja kita melangkah...&#10;&#10;[Chorus]&#10;Terbang tinggi meraih mimpi..."></textarea>
-        </div>
-                <div id="referenceMediaSection" class="ref-upload-area">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <label style="margin:0;"><i class="fa-solid fa-images"></i> Reference Media (Maks. 10 File — Geser ke samping)</label>
-            <input type="file" id="refFileInput" multiple accept="image/*,video/*" style="display:none;" onchange="handleRefUpload(event)" />
-            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('refFileInput').click()">
-              <i class="fa-solid fa-upload"></i> Unggah (Max 10)
-            </button>
-          </div>
-          <div id="refFlexContainer" class="ref-flex-scroll">
-            <span style="font-size:0.78rem; color:var(--text-muted); padding:16px 0;">Belum ada file referensi diunggah (Max 10 gambar dengan scroll horizontal).</span>
-          </div>
-        </div>
-
-        <button id="generateMainBtn" class="btn btn-primary" style="width:100%; padding:13px; font-size:0.95rem;" onclick="runGeneration()">
-          <i class="fa-solid fa-bolt"></i> Generate with fal.ai
-        </button>
+    <section class="subscription-panel panel">
+      <div class="sub-left">
+        <div class="panel-icon">✦</div>
+        <div><div class="eyebrow">MEMBERSHIP ACCESS</div><h2 id="subscriptionTitle">Unlock your creative workspace</h2><p id="subscriptionMessage">Enter the email used at Ko-fi to verify your membership.</p></div>
       </div>
-            <div class="card">
-        <div class="card-title">
-          <span><i class="fa-solid fa-eye"></i> Kotak Review & Pratinjau Hasil</span>
-          <button class="btn btn-secondary btn-sm" onclick="toggleHistory()">
-            <i class="fa-solid fa-clock-rotate-left"></i> Hide / Show History
-          </button>
-        </div>
-
-        <div id="reviewViewport" class="review-box">
-          <div style="text-align:center; color:var(--text-muted);">
-            <i class="fa-solid fa-sparkles" style="font-size:2rem; margin-bottom:8px; color:#6366f1;"></i>
-            <p>Hasil generasi dari <strong>fal.ai</strong> akan tampil di sini.</p>
-          </div>
-        </div>
-
-        <div id="reviewActionButtons" class="review-controls">
-          <button class="btn btn-secondary btn-sm" onclick="runGeneration()"><i class="fa-solid fa-rotate"></i> Regenerate</button>
-          <button class="btn btn-success btn-sm" onclick="downloadCurrentAsset()"><i class="fa-solid fa-download"></i> Download Result</button>
-        </div>
-
-        <div id="historyPanel" class="history-panel">
-          <div style="font-size:0.8rem; font-weight:700; color:var(--text-muted);">Riwayat Sesi Studio (<span id="historyCount">0</span> item)</div>
-          <div id="historyList" class="history-list">
-            <div style="font-size:0.78rem; color:#64748b;">Belum ada riwayat generasi pada sesi ini.</div>
-          </div>
-        </div>
-      </div>
-    </div>
-        <section class="affiliate-section">
-      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px;">
-        <div>
-          <span class="badge-fal" style="margin-bottom:6px; display:inline-block;">PRO CREATOR ECOSYSTEM</span>
-          <h2 style="font-size:1.45rem; font-weight:800; color:#fff;">Monetize Your Creativity: Join the Xtreme AI Studio Partner Program</h2>
-          <p style="color:#cbd5e1; font-size:0.88rem; max-width:740px; margin-top:4px;">
-            Earn up to <strong>30% recurring commission</strong> on every subscription plan ($5 to $40) while empowering your audience with all-in-one generative media tools.
-          </p>
-        </div>
-        <button class="btn btn-primary" onclick="copyAffiliateLink()"><i class="fa-solid fa-handshake"></i> Become a Partner / Copy Link</button>
-      </div>
-
-      <div class="input-group" style="margin-top:16px; max-width:580px;">
-        <input type="text" id="affiliateLinkInput" value="https://xtremeaistudio.com" readonly />
-        <button class="btn btn-secondary" onclick="copyAffiliateLink()"><i class="fa-solid fa-copy"></i> 1-Click Copy</button>
-      </div>
-
-      <div class="aff-grid">
-        <div class="metric-card"><h4>Total Referral Clicks</h4><div class="val">1,428</div></div>
-        <div class="metric-card"><h4>Active Subscribers</h4><div class="val" style="color:#38bdf8;">94</div></div>
-        <div class="metric-card"><h4>Pending Payout</h4><div class="val" style="color:#fbbf24;">$285.00</div></div>
-        <div class="metric-card"><h4>Total Earned (USD)</h4><div class="val" style="color:#34d399;">$1,840.00</div></div>
-      </div>
-
-      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; font-size:0.8rem; color:#94a3b8;">
-        <div><i class="fa-solid fa-wallet"></i> Automated Payouts via: <strong>PayPal • Wise • USDT (TRC20) • Ko-fi</strong></div>
-        <button class="btn btn-secondary btn-sm" onclick="alert('Creator Media Kit (.ZIP) siap diunduh!')"><i class="fa-solid fa-box-archive"></i> Download Creator Media Kit</button>
+      <div class="sub-controls">
+        <div class="email-check"><input id="memberEmail" type="email" placeholder="your@email.com" autocomplete="email"><button id="verifyEmail" class="btn btn-primary">VERIFY ACCESS</button></div>
+        <div class="sub-status"><span id="memberStatus" class="status-label locked">LOCKED</span><span id="expiryText">No active membership</span></div>
+        <button id="openPlans" class="text-link">View membership plans ↗</button>
       </div>
     </section>
-  </div>
-    <footer>
-    <div class="footer-grid">
-      <div>
-        <div class="brand" style="margin-bottom:8px;">
-          <i class="fa-solid fa-bolt" style="color:#ec4899;"></i>
-          <div>XTREME <span>AI STUDIO</span></div>
-        </div>
-        <p style="font-size:0.8rem; color:var(--text-muted);">
-          Platform Generatif AI All-in-One: Image, Video, Vector SVG, 3D Blender-Ready, Music & Sound Studio berbasis API fal.ai.
-        </p>
-        <div style="margin-top:10px; display:inline-block; background:#121622; border:1px solid var(--border); padding:6px 12px; border-radius:8px; font-size:0.8rem;">
-          <i class="fa-solid fa-chart-line" style="color:#10b981;"></i> Live Web Visitors: <strong>128,492</strong>
-        </div>
-      </div>
 
-      <div style="text-align:center;">
-        <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:6px;">3D Live Visitor Globe (RevolverMaps)</div>
-        <div style="width:130px; height:130px; margin:0 auto; border-radius:50%; background:radial-gradient(circle at 30% 30%, #3b82f6, #0f172a 75%); border:1px solid #38bdf8; display:flex; align-items:center; justify-content:center;">
-          <i class="fa-solid fa-earth-americas fa-spin" style="font-size:4rem; color:#7dd3fc; --fa-animation-duration: 24s;"></i>
-        </div>
-      </div>
+    <nav class="studio-nav" aria-label="Creative studios">
+      <button class="nav-item active" data-studio="image"><span>▧</span> Image Studio</button>
+      <button class="nav-item" data-studio="video"><span>▶</span> Video Studio</button>
+      <button class="nav-item" data-studio="vector"><span>◇</span> Vector Studio</button>
+      <button class="nav-item" data-studio="3d"><span>⬡</span> 3D Studio</button>
+      <button class="nav-item" data-studio="music"><span>♫</span> Music & Song</button>
+      <button class="nav-item" data-studio="sound"><span>◖</span> Sound Studio</button>
+    </nav>
 
-      <div style="text-align:right;">
-        <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:6px;">Visitor Country Flag Counter</div>
-        <div style="display:inline-grid; grid-template-columns:repeat(3, 1fr); gap:6px; background:#121622; padding:10px; border-radius:8px; border:1px solid var(--border); font-size:0.76rem;">
-          <span>🇮🇩 ID: 45,210</span><span>🇺🇸 US: 31,890</span><span>🇯🇵 JP: 12,440</span>
-          <span>🇸🇬 SG: 10,120</span><span>🇬🇧 GB: 8,930</span><span>🇩🇪 DE: 6,410</span>
+    <section class="workspace panel">
+      <div class="workspace-head">
+        <div><div class="eyebrow" id="studioEyebrow">VISUAL GENERATION</div><h2 id="studioTitle">Image Studio</h2><p id="studioDescription">Turn your ideas into stunning visuals.</p></div>
+        <div class="workspace-tools"><span class="live-dot"></span><span>READY TO CREATE</span><button class="btn btn-ghost btn-small" id="openGuide">QUICK GUIDE</button></div>
+      </div>
+      <div class="workspace-grid">
+        <div class="controls-column">
+          <div class="field">
+            <label for="operationMode">OPERATION MODE</label>
+            <select id="operationMode"></select>
+          </div>
+          <div id="dynamicSettings"></div>
+          <div id="referenceArea" class="field">
+            <div class="field-heading"><label for="mediaInput">REFERENCE MEDIA <small>(OPTIONAL · UP TO 10)</small></label><span id="fileCount">0 / 10</span></div>
+            <div class="upload-zone" id="dropZone">
+              <input id="mediaInput" type="file" multiple accept="image/png,image/jpeg,image/webp,image/tiff,application/pdf,video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo,audio/mpeg,audio/wav">
+              <div class="upload-symbol">＋</div><b>Drop files here or <u>browse</u></b><small id="uploadHint">PNG, JPG, WEBP, TIFF, PDF</small>
+            </div>
+            <div id="previewStrip" class="preview-strip" aria-live="polite"></div>
+          </div>
+          <div class="field">
+            <div class="field-heading"><label for="prompt">CREATIVE PROMPT</label><button id="voicePrompt" class="voice-btn">● VOICE TO PROMPT</button></div>
+            <textarea id="prompt" rows="5" placeholder="Describe what you want to create..."></textarea>
+            <div class="prompt-foot"><span>Be descriptive for better results</span><span id="promptCount">0 / 4000</span></div>
+          </div>
+          <div class="field">
+            <label for="provider">AI PROVIDER</label>
+            <div class="provider-row">
+              <select id="provider">
+                <option value="fal">fal.ai</option><option value="replicate">Replicate</option><option value="google">Google AI</option><option value="eachlabs">Eachlabs</option>
+              </select>
+              <span class="byok-tag">BYOK</span>
+              <button class="btn btn-ghost btn-small" id="manageKeys">Manage keys</button>
+            </div>
+            <div class="field-hint">Bring your own API key. Your key stays in this browser session and is sent only when you generate.</div>
+          </div>
+          <div class="field provider-model-field">
+            <label for="modelEndpoint">MODEL / ENDPOINT</label>
+            <input id="modelEndpoint" placeholder="Enter provider model or endpoint (see guide)">
+            <div class="field-hint" id="modelHint">Choose a model endpoint from your provider's model catalog.</div>
+          </div>
+          <div class="field">
+            <label for="providerInput">ADVANCED MODEL INPUT JSON <small>(OPTIONAL)</small></label>
+            <textarea id="providerInput" rows="3" placeholder='{"prompt":"A cinematic scene..."}'></textarea>
+            <div class="field-hint">Optional: paste the exact input JSON required by your selected model. Model input fields vary by provider and model.</div>
+          </div>
+          <button class="btn btn-generate" id="generateBtn"><span>✧</span> GENERATE WITH <b id="generateProvider">FAL.AI</b><span class="arrow">↗</span></button>
+          <div id="generationMessage" class="generation-message" role="status">Generation requests are sent to the selected provider using your own API key.</div>
+        </div>
+
+        <div class="review-column">
+          <div class="review-head"><div><div class="eyebrow">OUTPUT WORKSPACE</div><h3>Preview & Results</h3></div><button id="hideHistory" class="text-link">Hide history −</button></div>
+          <div id="resultStage" class="result-stage">
+            <div class="stage-grid"></div><div class="empty-state"><div class="empty-art">✧</div><b>Your next creation starts here</b><span>Generated media will appear in this space.</span></div>
+          </div>
+          <div class="result-actions"><button class="btn btn-ghost btn-small" id="downloadResult" disabled>↓ DOWNLOAD</button><button class="btn btn-ghost btn-small" id="regenerate" disabled>↻ REGENERATE</button></div>
+          <div id="historyWrap" class="history-wrap"><div class="history-heading"><span>RECENT CREATIONS</span><button id="clearHistory" class="text-link">Clear history</button></div><div id="historyList" class="history-list"><div class="history-empty">Your recent creations will appear here.</div></div></div>
         </div>
       </div>
+    </section>
+
+    <section class="creator-ecosystem">
+      <div class="section-heading"><div><div class="eyebrow">GROW YOUR CREATIVE BUSINESS</div><h2>Pro Creator Ecosystem</h2></div><span class="coming-tag">PARTNER LINKS · CONFIGURE BEFORE LAUNCH</span></div>
+      <div class="partner-grid">
+        <a class="partner-card" href="https://elevenlabs.io/" target="_blank" rel="noopener"><span class="partner-mark">11</span><b>ElevenLabs</b><small>AI Voice & Audio</small><span>Explore ↗</span></a>
+        <a class="partner-card" href="https://www.adobe.com/creativecloud.html" target="_blank" rel="noopener"><span class="partner-mark">A</span><b>Adobe Creative Cloud</b><small>Creative tools</small><span>Explore ↗</span></a>
+        <a class="partner-card" href="https://www.topazlabs.com/" target="_blank" rel="noopener"><span class="partner-mark">T</span><b>Topaz Labs</b><small>Photo & Video AI</small><span>Explore ↗</span></a>
+        <a class="partner-card" href="https://wise.com/" target="_blank" rel="noopener"><span class="partner-mark">W</span><b>Wise</b><small>Global account</small><span>Explore ↗</span></a>
+      </div>
+      <p class="fine-print">Partner links are placeholders, not affiliate links. Add approved affiliate URLs and required disclosures before publishing.</p>
+    </section>
+    <footer><span>© <span id="year"></span> XTREME AI STUDIO</span><span>BUILT FOR THE NEXT CREATION</span><a href="#" id="footerGuide">HELP & DOCUMENTATION</a></footer>
+  </main>
+
+  <dialog id="plansModal" class="modal">
+    <div class="modal-head"><div><div class="eyebrow">MEMBERSHIP</div><h2>Choose your access</h2></div><button class="icon-close" data-close="plansModal">×</button></div>
+    <p class="modal-intro">Membership unlocks the Xtreme AI Studio interface. AI generation usage is billed separately by the provider through your own API key.</p>
+    <div class="plan-grid">
+      <button class="plan-card" data-plan="1 month" data-price="5"><small>STARTER</small><b>$5</b><span>1 month</span><i>Choose plan ↗</i></button>
+      <button class="plan-card featured" data-plan="3 months" data-price="10"><small>POPULAR</small><b>$10</b><span>3 months</span><i>Choose plan ↗</i></button>
+      <button class="plan-card" data-plan="6 months" data-price="20"><small>CREATOR</small><b>$20</b><span>6 months</span><i>Choose plan ↗</i></button>
+      <button class="plan-card" data-plan="1 year" data-price="40"><small>ANNUAL</small><b>$40</b><span>1 year</span><i>Choose plan ↗</i></button>
     </div>
-    </footer>
-      <div id="modal-guide" class="modal-backdrop" onclick="if(event.target===this) closeModal('modal-guide')">
-    <div class="modal-box">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3><i class="fa-solid fa-key" style="color:#818cf8;"></i> Panduan Mendapatkan & Mengaktifkan API Key</h3>
-        <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-guide')">Tutup</button>
-      </div>
-      <div style="font-size:0.84rem; color:#cbd5e1; display:flex; flex-direction:column; gap:10px;">
-        <div style="background:#1e293b; padding:10px; border-radius:8px;">
-          <strong>1. fal.ai (Utama)</strong>: Buka fal.ai → Login → Menu <em>API Keys → Add Key</em> → Isi saldo di <em>Billing</em> → Salin kunci ke aplikasi.
-        </div>
-        <div style="background:#1e293b; padding:10px; border-radius:8px;">
-          <strong>2. Replicate</strong>: Buka replicate.com → <em>Account Settings → API Tokens</em> → Buat token baru.
-        </div>
-        <div style="background:#1e293b; padding:10px; border-radius:8px;">
-          <strong>3. Google AI Key</strong>: Buka ://google.com → Klik <em>Get API Key</em>.
-        </div>
-        <div style="background:#1e293b; padding:10px; border-radius:8px;">
-          <strong>4. Eachlabs</strong>: Buka eachlabs.ai → Salin API Key dari <em>Workspace Settings</em>.
-        </div>
-      </div>
+    <div class="notice-box">After paying on Ko-fi, use the same email address in the membership box. Activation is processed by the Ko-fi webhook configured by the site owner.</div>
+    <button class="btn btn-primary full-width" id="continueKofi">CONTINUE TO KO-FI ↗</button>
+  </dialog>
+
+  <dialog id="keysModal" class="modal wide-modal">
+    <div class="modal-head"><div><div class="eyebrow">BRING YOUR OWN KEY</div><h2>Provider API keys</h2></div><button class="icon-close" data-close="keysModal">×</button></div>
+    <p class="modal-intro">Keys are held in sessionStorage for this browser tab session. Never paste a key into a prompt or share it with anyone.</p>
+    <div id="keyFields"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="clearKeys">CLEAR ALL KEYS</button><button class="btn btn-primary" id="saveKeys">SAVE FOR THIS SESSION</button></div>
+    <p class="fine-print">A browser session is not a secure vault. Use a trusted device, avoid public computers, and clear keys when finished.</p>
+  </dialog>
+
+  <dialog id="guideModal" class="modal wide-modal">
+    <div class="modal-head"><div><div class="eyebrow">GETTING STARTED</div><h2>Creator quick guide</h2></div><button class="icon-close" data-close="guideModal">×</button></div>
+    <div class="guide-content">
+      <h3>1. Activate your membership</h3><p>Choose a plan, complete payment on Ko-fi, then enter the same email address used at checkout and select Verify Access.</p>
+      <h3>2. Add your provider API key</h3><p>Create your own API key with the provider, open API Keys, select the provider, and paste your key. Xtreme AI Studio does not pay for model usage on your behalf.</p>
+      <h3>3. Choose a model</h3><p>Enter a model endpoint or identifier supported by your provider. Each model has its own input schema, supported media types, pricing, and output format.</p>
+      <h3>4. Generate and review</h3><p>Add a prompt and optional reference files, then generate. For long-running tasks, check the provider's job status or use the returned result link.</p>
+      <div class="notice-box">Important: The interface is a starter framework. Some studio modes require a provider model specifically designed for that task. Not every model supports image, video, vector, 3D, music, or sound generation.</div>
+      <h3>Provider request notes</h3><ul><li><b>fal.ai:</b> enter a full model endpoint path, such as a path from the model's API page.</li><li><b>Replicate:</b> enter <code>owner/model</code> for an official model or a version ID for a versioned model.</li><li><b>Google AI:</b> enter a Gemini model ID. The included adapter uses Gemini generateContent, not a universal media-generation endpoint.</li><li><b>Eachlabs:</b> enter the exact model endpoint path shown in your Eachlabs API docs; request fields depend on that model.</li></ul>
     </div>
-  </div>
+  </dialog>
 
-  <div id="modal-activation" class="modal-backdrop" onclick="if(event.target===this) closeModal('modal-activation')">
-    <div class="modal-box">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3><i class="fa-solid fa-envelope-open-text" style="color:#10b981;"></i> Panduan Pendaftaran & Aktivasi Email</h3>
-        <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-activation')">Tutup</button>
-      </div>
-      <ol style="font-size:0.85rem; color:#cbd5e1; padding-left:20px; display:flex; flex-direction:column; gap:6px;">
-        <li>Pilih paket langganan via Ko-fi ($5 / $10 / $20 / $40).</li>
-        <li>Cantumkan <strong>email aktif</strong> & username Telegram pada catatan transaksi Ko-fi.</li>
-        <li>Bot Telegram akan memverifikasi otomatis, lalu masukkan email Anda di kolom Aktivasi untuk memulai countdown masa aktif.</li>
-      </ol>
-    </div>
-  </div>
-  <script>
-        let currentStudio = 'image', refFiles = [], historyItems = [], currentGeneratedAsset = null, countdownInterval = null;
-
-    const studioConfigs = {
-      image: {
-        title: '<i class="fa-solid fa-image"></i> Image Studio — Generator, Complex Edit & Upscaler (2K–8K)',
-        model: 'fal-ai/flux-pro/v1.1 | clarity-upscaler',
-        btnText: 'Generate / Edit Image with fal.ai',
-        showRef: true, showLyrics: false,
-        html: `<div class="form-row"><div><label>Operation Mode</label><select><option>Text-to-Image (FLUX Pro)</option><option>Image-to-Image / Multi-Ref</option><option>Edit Kompleks (Gabung Karakter, Ganti Baju, Hapus Objek/BG)</option><option>Image Upscaler (2K / 4K / 6K / 8K)</option></select></div><div><label>Gaya Visual & Resolusi</label><select><option>Foto Realistis</option><option>Animasi 2D</option><option>3D Render</option><option>Upscale 2K</option><option>Upscale 4K</option><option>Upscale 6K</option><option>Upscale 8K</option></select></div></div><div class="chips-container"><span class="chip" onclick="appendPrompt('Gabungkan karakter referensi')">Gabung Karakter</span><span class="chip" onclick="appendPrompt('Ganti baju subjek')">Ganti Baju</span><span class="chip" onclick="appendPrompt('Hapus latar belakang')">Hapus Latar Belakang</span><span class="chip" onclick="appendPrompt('Hapus objek mengganggu')">Hapus Objek</span></div>`
-      },
-      video: {
-        title: '<i class="fa-solid fa-film"></i> Video Studio — Text/Image-to-Video & Upscaler (2K/4K)',
-        model: 'fal-ai/minimax/video-01 | seedance-2.5',
-        btnText: 'Generate / Upscale Video with fal.ai',
-        showRef: true, showLyrics: false,
-        html: `<div class="form-row"><div><label>Operation Mode</label><select><option>Text-to-Video</option><option>Image-to-Video (1–10 Referensi)</option><option>Video Upscaler (2K & 4K)</option></select></div><div><label>Tipe Video</label><select><option>Foto Sinematik</option><option>Animasi 2D</option><option>3D Animasi</option><option>Upscale 2K</option><option>Upscale 4K</option></select></div></div>`
-      },
-      vector: {
-        title: '<i class="fa-solid fa-bezier-curve"></i> Vector Studio — Kurva SVG Editable (Recraft V4)',
-        model: 'fal-ai/recraft-v3 (Vector SVG)',
-        btnText: 'Generate Vector with fal.ai',
-        showRef: true, showLyrics: false,
-        html: `<div class="form-row"><div><label>Operation Mode</label><select><option>Text-to-Vector (Recraft V4)</option><option>Image-to-Vector / Vectorize</option><option>Logo & Icon Generator</option></select></div><div><label>Export Format</label><select><option>SVG (Editable Vector)</option><option>PNG (Transparent)</option><option>EPS</option><option>PDF</option></select></div></div><div class="form-row"><div><label>Vector Style</label><select><option>Flat Vector</option><option>Minimalist Icon</option><option>Line Art</option><option>Geometric</option><option>Mascot / Emblem</option></select></div><div><label>Color Palette</label><select><option>Full Color</option><option>Monochrome / Black</option><option>2-Tone</option><option>Pastel</option></select></div></div><div class="chips-container"><span class="chip" onclick="appendPrompt('Transparent BG')">Transparent BG</span><span class="chip" onclick="appendPrompt('Clean Path / Low Nodes')">Clean Path / Low Nodes</span><span class="chip" onclick="appendPrompt('App Icon')">App Icon</span><span class="chip" onclick="appendPrompt('Sticker Outline')">Sticker Outline</span></div>`
-      },
-      '3d': {
-        title: '<i class="fa-solid fa-cube"></i> 3D Studio — Pemodelan 3D Siap Blender (GLB / OBJ / FBX / STL)',
-        model: 'fal-ai/meshy | fal-ai/hyper3d/rodin',
-        btnText: 'Generate 3D Model with fal.ai',
-        showRef: true, showLyrics: false,
-        html: `<div class="form-row"><div><label>Operation Mode</label><select><option>Text-to-3D Model (Meshy / Rodin)</option><option>Image-to-3D (Single / Multi-View)</option><option>3D Retexture / PBR Material</option></select></div><div><label>Export Format</label><select><option>GLB (Blender / Web Ready)</option><option>OBJ</option><option>FBX</option><option>STL (3D Print)</option></select></div></div><div class="form-row"><div><label>Mesh Topology</label><select><option>Quad Mesh (Blender Ready)</option><option>Triangle Mesh</option><option>Low-Poly (Game Asset)</option></select></div><div><label>Polycount</label><select><option>Standard (30k)</option><option>High Detail (100k)</option><option>Low-Poly (5k)</option></select></div></div><div class="chips-container"><span class="chip" onclick="appendPrompt('PBR Textures')">PBR Textures</span><span class="chip" onclick="appendPrompt('T-Pose Character')">T-Pose Character</span><span class="chip" onclick="appendPrompt('Hard Surface')">Hard Surface</span><span class="chip" onclick="appendPrompt('Solid / 3D Print')">Solid / 3D Print</span></div>`
-      },
-      music: {
-        title: '<i class="fa-solid fa-music"></i> Music & Song Studio — AI Song & Vocal Generator',
-        model: 'fal-ai/minimax-music | ace-step',
-        btnText: 'Generate Song / Music with fal.ai',
-        showRef: false, showLyrics: true,
-        html: `<div class="form-row"><div><label>Operation Mode</label><select><option>Full Song (Vocals + Lyrics)</option><option>Instrumental / Backsound Only</option><option>Jingle / Short Intro (15–30s)</option></select></div><div><label>Vocal Type</label><select><option>Female Vocal (Wanita)</option><option>Male Vocal (Pria)</option><option>Duet (Pria & Wanita)</option><option>Choir</option><option>Rap / Hip-Hop</option><option>No Vocal</option></select></div></div><div class="form-row"><div><label>Tempo / Mood</label><select><option>Slow Ballad (75 BPM)</option><option>Medium Groove (100 BPM)</option><option>Upbeat Pop/EDM (128 BPM)</option><option>Epic Cinematic</option></select></div><div><label>Duration & Export</label><select><option>Full Song (3–4 Min) — MP3</option><option>2 Min — WAV 48kHz</option><option>1 Min — FLAC</option><option>30 Sec — MP3</option></select></div></div><div class="chips-container"><span class="chip" onclick="appendPrompt('Pop Akustik')">Pop Akustik</span><span class="chip" onclick="appendPrompt('Lo-Fi Chill')">Lo-Fi Chill</span><span class="chip" onclick="appendPrompt('Cinematic Orchestra')">Cinematic Orchestra</span><span class="chip" onclick="appendPrompt('Dangdut / Koplo')">Dangdut / Koplo</span><span class="chip" onclick="appendPrompt('Rock / Metal')">Rock / Metal</span><span class="chip" onclick="appendPrompt('Jazz Cafe')">Jazz Cafe</span></div>`
-      },
-      sound: {
-        title: '<i class="fa-solid fa-volume-high"></i> Sound Studio — SFX & Video-to-Sound Auto Foley',
-        model: 'fal-ai/mmaudio | fal-ai/stable-audio',
-        btnText: 'Generate Sound Effect with fal.ai',
-        showRef: true, showLyrics: false,
-        html: `<div class="form-row"><div><label>Operation Mode</label><select><option>Text-to-Sound Effects (SFX)</option><option>Image / Video-to-Sound (Auto Foley)</option><option>Ambience & Nature Loop</option></select></div><div><label>Category</label><select><option>Cinematic & Whoosh</option><option>Nature & Weather</option><option>Game & UI Clicks</option><option>Footsteps & Foley</option><option>Sci-Fi & Explosions</option><option>Human & Crowd</option></select></div></div><div class="form-row"><div><label>Environment</label><select><option>Dry / Close Mic</option><option>Outdoor Open Air</option><option>Indoor Room</option><option>Large Hall / Reverb</option></select></div><div><label>Duration & Export</label><select><option>5 Seconds — WAV 48kHz</option><option>3 Seconds — OGG</option><option>10 Seconds — MP3</option><option>15 Seconds — WAV</option></select></div></div><div class="chips-container"><span class="chip" onclick="appendPrompt('Thunder & Rain')">Thunder & Rain</span><span class="chip" onclick="appendPrompt('Cinematic Boom')">Cinematic Boom</span><span class="chip" onclick="appendPrompt('Transition Whoosh')">Transition Whoosh</span><span class="chip" onclick="appendPrompt('Forest Birds')">Forest Birds</span><span class="chip" onclick="appendPrompt('UI Notification')">UI Notification</span><span class="chip" onclick="appendPrompt('Footsteps')">Footsteps</span></div>`
-      }
-    };
-        window.onload = () => {
-      switchStudio('image', document.querySelector('.tab-btn'));
-      checkSavedApiKey();
-      checkSavedLicense();
-    };
-
-    function saveApiKey() {
-      const key = document.getElementById('falApiKeyInput').value.trim();
-      if (!key) return alert('Masukkan API Key fal.ai terlebih dahulu!');
-      sessionStorage.setItem('XTREME_FAL_API_KEY', key);
-      checkSavedApiKey();
-      alert('API Key fal.ai tersimpan di sessionStorage!');
-    }
-    function clearApiKey() {
-      sessionStorage.removeItem('XTREME_FAL_API_KEY');
-      document.getElementById('falApiKeyInput').value = '';
-      checkSavedApiKey();
-    }
-    function checkSavedApiKey() {
-      const saved = sessionStorage.getItem('XTREME_FAL_API_KEY');
-      const badge = document.getElementById('apiStatusBadge');
-      if (saved) { document.getElementById('falApiKeyInput').value = saved; badge.innerHTML = '● Aktif (SessionStorage)'; badge.style.color = '#10b981'; }
-      else { badge.innerHTML = '● Belum Tersimpan'; badge.style.color = '#f87171'; }
-    }
-
-    function toggleKofiPlans() { document.getElementById('kofiPlans').classList.toggle('active'); }
-    function activateLicense() {
-      const email = document.getElementById('licenseEmail').value.trim();
-      if (!email || !email.includes('@')) return alert('Masukkan email yang valid!');
-      localStorage.setItem('XTREME_LICENSE_EMAIL', email);
-      localStorage.setItem('XTREME_LICENSE_EXPIRY', Date.now() + 30 * 24 * 60 * 60 * 1000);
-      checkSavedLicense();
-      alert('Lisensi aktif 30 hari untuk ' + email);
-    }
-    function checkSavedLicense() {
-      const email = localStorage.getItem('XTREME_LICENSE_EMAIL');
-      const expiry = parseInt(localStorage.getItem('XTREME_LICENSE_EXPIRY') || '0', 10);
-      if (email) document.getElementById('licenseEmail').value = email;
-      if (expiry > Date.now()) {
-        if (countdownInterval) clearInterval(countdownInterval);
-        countdownInterval = setInterval(() => {
-          const diff = expiry - Date.now();
-          if (diff <= 0) { clearInterval(countdownInterval); document.getElementById('countdownDisplay').innerText = 'Habis'; return; }
-          const d = Math.floor(diff / 86400000), h = Math.floor((diff / 3600000) % 24), m = Math.floor((diff / 60000) % 60), s = Math.floor((diff / 1000) % 60);
-          document.getElementById('countdownDisplay').innerText = `${d} Hari ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-        }, 1000);
-      }
-    }
-
-    function switchStudio(studioKey, btnEl) {
-      currentStudio = studioKey;
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      if (btnEl) btnEl.classList.add('active');
-      const cfg = studioConfigs[studioKey];
-      document.getElementById('studioTitle').innerHTML = cfg.title;
-      document.getElementById('activeModelTag').innerText = cfg.model;
-      document.getElementById('studioControls').innerHTML = cfg.html;
-      document.getElementById('generateMainBtn').innerHTML = `<i class="fa-solid fa-bolt"></i> ${cfg.btnText}`;
-      document.getElementById('referenceMediaSection').classList.toggle('hidden', !cfg.showRef);
-      document.getElementById('lyricsSection').classList.toggle('hidden', !cfg.showLyrics);
-    }
-    function appendPrompt(text) { const box = document.getElementById('mainPrompt'); box.value = box.value ? box.value + ', ' + text : text; }
-    function insertLyricTag(tag) { const box = document.getElementById('songLyricsInput'); box.value += tag; box.focus(); }
-
-    function startVoiceToPrompt(targetId, btnEl) {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) return alert('Gunakan browser Chrome/Edge untuk Voice-to-Prompt.');
-      const rec = new SR(); rec.lang = 'id-ID';
-      btnEl.classList.add('recording'); rec.start();
-      rec.onresult = (e) => { const t = document.getElementById(targetId); t.value = (t.value + ' ' + e.results[0][0].transcript).trim(); };
-      rec.onend = () => btnEl.classList.remove('recording');
-    }
-
-    function handleRefUpload(event) {
-      const files = Array.from(event.target.files);
-      if (refFiles.length + files.length > 10) return alert('Maksimal 10 file referensi!');
-      files.forEach(f => refFiles.push({ name: f.name, url: URL.createObjectURL(f) }));
-      renderRefThumbs();
-    }
-    function renderRefThumbs() {
-      const c = document.getElementById('refFlexContainer');
-      if (!refFiles.length) { c.innerHTML = '<span style="font-size:0.78rem; color:var(--text-muted); padding:16px 0;">Belum ada file referensi diunggah (Max 10 gambar dengan scroll horizontal).</span>'; return; }
-      c.innerHTML = refFiles.map((f, i) => `<div class="ref-thumb"><img src="${f.url}" /><button onclick="refFiles.splice(${i},1);renderRefThumbs();">×</button></div>`).join('');
-        }
-        function runGeneration() {
-      const prompt = document.getElementById('mainPrompt').value.trim();
-      if (!prompt) return alert('Isi perintah teks atau gunakan Voice-to-Prompt terlebih dahulu!');
-      const viewport = document.getElementById('reviewViewport');
-      const actions = document.getElementById('reviewActionButtons');
-      viewport.classList.remove('checkerboard');
-      viewport.innerHTML = `<div style="text-align:center;"><i class="fa-solid fa-circle-notch fa-spin" style="font-size:2rem; color:#818cf8; margin-bottom:8px;"></i><p>Memproses di <strong>fal.ai</strong>...</p></div>`;
-
-      setTimeout(() => {
-        if (currentStudio === 'image') {
-          const url = 'https://unsplash.com';
-          currentGeneratedAsset = { type: 'image', url, filename: 'xtreme-image.png' };
-          viewport.innerHTML = `<img src="${url}" style="max-width:100%; max-height:300px; border-radius:8px;" />`;
-          actions.innerHTML = `<button class="btn btn-secondary btn-sm" onclick="runGeneration()">Regenerate Image</button><button class="btn btn-success btn-sm" onclick="downloadCurrentAsset()">Download Image</button>`;
-        } else if (currentStudio === 'video') {
-          const url = 'https://mozilla.net';
-          currentGeneratedAsset = { type: 'video', url, filename: 'xtreme-video.mp4' };
-          viewport.innerHTML = `<video src="${url}" controls autoplay loop style="max-width:100%; max-height:300px; border-radius:8px;"></video>`;
-          actions.innerHTML = `<button class="btn btn-secondary btn-sm" onclick="runGeneration()">Regenerate Video</button><button class="btn btn-success btn-sm" onclick="downloadCurrentAsset()">Download Video</button>`;
-        } else if (currentStudio === 'vector') {
-          viewport.classList.add('checkerboard');
-          viewport.innerHTML = `<svg id="generatedSvgEl" width="210" height="210" viewBox="0 0 200 200" xmlns="http://w3.org"><polygon id="svgShape1" points="100,15 185,175 15,175" fill="#6366f1" stroke="#ffffff" stroke-width="4" /><circle cx="100" cy="120" r="35" fill="#ec4899" /></svg>`;
-          currentGeneratedAsset = { type: 'svg', filename: 'xtreme-vector.svg' };
-          actions.innerHTML = `<button class="btn btn-secondary btn-sm" onclick="document.getElementById('svgShape1').setAttribute('fill','#10b981')">Edit Color</button><button class="btn btn-secondary btn-sm" onclick="document.getElementById('svgShape1').setAttribute('stroke-width','8')">Adjust Stroke</button><button class="btn btn-success btn-sm" onclick="downloadCurrentAsset()">Download .SVG</button>`;
-        } else if (currentStudio === '3d') {
-          const url = 'https://modelviewer.dev';
-          currentGeneratedAsset = { type: '3d', url, filename: 'xtreme-model.glb' };
-          viewport.innerHTML = `<model-viewer id="viewer3d" src="${url}" auto-rotate camera-controls style="width:100%; height:300px;"></model-viewer>`;
-          actions.innerHTML = `<button class="btn btn-secondary btn-sm" onclick="const v=document.getElementById('viewer3d');v.exposure=v.exposure===2?1:2;">Lighting</button><button class="btn btn-success btn-sm" onclick="downloadCurrentAsset()">Download .GLB</button>`;
-        } else {
-          const url = 'https://mozilla.net';
-          const lyrics = document.getElementById('songLyricsInput').value;
-          currentGeneratedAsset = { type: 'audio', url, filename: `xtreme-${currentStudio}.mp3` };
-          viewport.innerHTML = `<div style="width:100%; text-align:center;"><audio id="audioPlayerEl" src="${url}" controls style="width:100%; margin-bottom:10px;"></audio>${currentStudio === 'music' && lyrics ? `<pre style="text-align:left; background:#121622; padding:8px; border-radius:8px; font-size:0.76rem; max-height:130px; overflow-y:auto; white-space:pre-wrap;">${lyrics}</pre>` : ''}</div>`;
-          actions.innerHTML = `<button class="btn btn-secondary btn-sm" onclick="const a=document.getElementById('audioPlayerEl');a.loop=!a.loop;alert('Loop: '+a.loop)">Loop Play</button><button class="btn btn-success btn-sm" onclick="downloadCurrentAsset()">Download Audio</button>`;
-        }
-        historyItems.unshift({ studio: currentStudio.toUpperCase(), prompt });
-        renderHistory();
-      }, 700);
-    }
-
-    function downloadCurrentAsset() {
-      if (!currentGeneratedAsset) return alert('Belum ada hasil untuk diunduh!');
-      if (currentGeneratedAsset.type === 'svg') {
-        const blob = new Blob([document.getElementById('generatedSvgEl').outerHTML], { type: 'image/svg+xml' });
-        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'xtreme-vector.svg'; a.click();
-      } else { window.open(currentGeneratedAsset.url, '_blank'); }
-    }
-
-    function renderHistory() {
-      document.getElementById('historyCount').innerText = historyItems.length;
-      document.getElementById('historyList').innerHTML = historyItems.map((it, idx) => `<div class="history-item"><span><strong>[${it.studio}]</strong> ${it.prompt.slice(0, 35)}...</span><button class="btn btn-danger btn-sm" onclick="historyItems.splice(${idx},1);renderHistory();">Hapus</button></div>`).join('');
-    }
-    function toggleHistory() { document.getElementById('historyPanel').classList.toggle('hidden'); }
-    function copyAffiliateLink() { const i = document.getElementById('affiliateLinkInput'); i.select(); navigator.clipboard.writeText(i.value); alert('Link afiliasi disalin: ' + i.value); }
-    function openModal(id) { document.getElementById(id).classList.add('open'); }
-    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-    (function fixReferenceScroll() {
-      const style = document.createElement('style');
-      style.textContent = `
-        .card, .ref-upload-area { min-width: 0 !important; overflow: hidden !important; }
-        .ref-flex-scroll {
-          display: flex !important;
-          flex-wrap: nowrap !important;
-          overflow-x: scroll !important;
-          padding-bottom: 12px !important;
-          width: 100% !important;
-          scrollbar-width: thin;
-          scrollbar-color: #6366f1 #1e293b;
-        }
-        .ref-flex-scroll::-webkit-scrollbar { height: 8px; display: block; }
-        .ref-flex-scroll::-webkit-scrollbar-track { background: #1e293b; border-radius: 999px; }
-        .ref-flex-scroll::-webkit-scrollbar-thumb { background: linear-gradient(90deg, #6366f1, #ec4899); border-radius: 999px; }
-      `;
-      document.head.appendChild(style);
-    })();
-  </script>
+  <script src="/app.js" defer></script>
 </body>
 </html>
